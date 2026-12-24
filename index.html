@@ -1162,6 +1162,13 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 .nbshsty button span{font-size:13px;font-weight:600}
 
 .nbshpop{position:fixed!important;transform:translateX(-50%);z-index:80!important}
+
+/* coloured banner for each folder in All notes */
+.ngrp .ngh{background:linear-gradient(90deg,var(--fbg),var(--fbg2))!important;border:0!important;border-left:6px solid var(--fc)!important;border-radius:12px!important;padding:6px 12px 6px 6px!important;margin:0 0 10px!important;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.ngrp .ngt:hover{background:rgba(255,255,255,.45)!important}
+.ngrp .ngt i{display:none}
+.ngrp .ngt b{color:#12344A}
+.ngrp .ngo{background:rgba(255,255,255,.8)!important;border-radius:999px!important;color:#4338ca!important}
 </style>
 </head>
 <body>
@@ -2630,7 +2637,7 @@ const fName=id=>{const f=(NS.lib.folders||[]).find(x=>x.id==id);return f?f.name:
 const nbCard=(d,grp)=>`<div class="ncard"><button class="nthumb${nbSel&&nbSel.has(d.id)?' sel':''}" ${nbSel?`data-nsel="${d.id}" aria-pressed="${nbSel.has(d.id)}" aria-label="Select ${esc(d.name)}"`:`data-nopen="${d.id}" aria-label="Open ${esc(d.name)}"`}>${nbSel?'<span class="nchk" aria-hidden="true">✓</span>':''}<img data-th="${d.id}" alt=""><span class="npages">${d.pages} page${d.pages==1?'':'s'}</span></button>
     <div class="nmeta"><button class="ghost nstar ${d.star?'on':''}" data-nstar="${d.id}" aria-label="${d.star?'Unstar':'Star'}">★</button><div><b>${esc(d.name)}</b><small>${!grp&&(nbF=='all'||nbF=='recent'||nbF=='star')?esc(fName(d.folder))+' · ':''}${esc(dt(d.updated||d.created))}</small></div><button class="ghost nmore" data-nmenu="${d.id}" aria-label="More options">⋯</button></div></div>`;
 function nbGroups(docs,L){S.nbColl=S.nbColl||{};const known=new Set(L.folders.map(f=>f.id)),G=L.folders.map(f=>({f,d:docs.filter(x=>x.folder==f.id||(f.id=='gen'&&!known.has(x.folder)))})).filter(g=>g.d.length);
- return G.map(({f,d})=>{const shut=!!S.nbColl[f.id];return `<section class="ngrp${shut?' shut':''}"><div class="ngh"><button class="ngt" data-ncoll="${f.id}" aria-expanded="${!shut}"><span class="ngc">${shut?'▸':'▾'}</span><i style="background:${scol(f.name)}"></i><b>${esc(f.name)}</b><small>${d.length} note${d.length==1?'':'s'}</small></button><button class="ghost ngo" data-nf="${f.id}">Open folder ›</button></div>${shut?'':`<div class="ngrid${nbSel?' selmode':''}">${d.map(x=>nbCard(x,1)).join('')}</div>`}</section>`}).join('')}
+ return G.map(({f,d})=>{const shut=!!S.nbColl[f.id];const fc=scol(f.name),tint=(c,k)=>{const n=parseInt(c.slice(1),16),m=v=>Math.round(v+(255-v)*k).toString(16).padStart(2,"0");return "#"+m(n>>16)+m(n>>8&255)+m(n&255)};return `<section class="ngrp${shut?' shut':''}" style="--fc:${fc};--fbg:${tint(fc,.68)};--fbg2:${tint(fc,.88)}"><div class="ngh"><button class="ngt" data-ncoll="${f.id}" aria-expanded="${!shut}"><span class="ngc">${shut?'▸':'▾'}</span><i style="background:${scol(f.name)}"></i><b>${esc(f.name)}</b><small>${d.length} note${d.length==1?'':'s'}</small></button><button class="ghost ngo" data-nf="${f.id}">Open folder ›</button></div>${shut?'':`<div class="ngrid${nbSel?' selmode':''}">${d.map(x=>nbCard(x,1)).join('')}</div>`}</section>`}).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ncoll]');if(!b)return;e.stopPropagation();S.nbColl=S.nbColl||{};const k=b.dataset.ncoll;S.nbColl[k]?delete S.nbColl[k]:S.nbColl[k]=1;save();render()},true);
 function viewNotes(){if(!NS.lib){nsInit().then(()=>{if(tab=='nt')render()});return `<div class="empty">Opening your notes…</div>`}
   const L=NS.lib,D=L.docs,q=nbQ.trim().toLowerCase();
