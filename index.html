@@ -2777,6 +2777,12 @@ function nbText(i,pt){const p=NBS.pages[i],z=szW('tx'),ta=document.createElement
 function nbZoom(z){if(!NBS)return;const sc=$('#nbs'),r=sc.scrollTop/(sc.scrollHeight||1);NBS.zoom=Math.max(.5,Math.min(4,z));nbLayout();sc.scrollTop=r*sc.scrollHeight;nbRefreshBar()}
 function nbWait(t){let o=$('#nbBusy');if(!t){o&&o.remove();return}if(!o){o=document.createElement('div');o.id='nbBusy';o.className='nbbusy';($('#nb')||document.body).appendChild(o)}o.innerHTML=`<div><i></i><b>${esc(t)}</b></div>`}
 function nbCurNow(){const sc=$('#nbs');if(!sc||!NBS)return NBS?NBS.cur:0;const mid=sc.getBoundingClientRect().top+sc.clientHeight*.4;let best=NBS.cur,bd=1e9;NBS.pages.forEach((p,i)=>{const r=p.el.getBoundingClientRect();const d=r.top<=mid&&r.bottom>=mid?0:Math.min(Math.abs(r.top-mid),Math.abs(r.bottom-mid));if(d<bd){bd=d;best=i}});return best}
+function nbRotPt(q,d,W,H){const x=q[0],y=q[1],r=d==90?[H-y,x]:d==-90||d==270?[y,W-x]:[W-x,H-y];return q.length>2?[Math.round(r[0]*10)/10,Math.round(r[1]*10)/10,...q.slice(2)]:r}
+function nbRotItem(s,d,W,H){const o=JSON.parse(JSON.stringify(s));
+ if(o.p)o.p=o.p.map(q=>nbRotPt(q,d,W,H));
+ if(o.t=='tx'){const lines=String(o.text||'').split('\n'),tw=Math.max(...lines.map(l=>l.length))*o.z*.55,th=lines.length*o.z*1.25,c=nbRotPt([o.x+tw/2,o.y+th/2],d,W,H);o.x=Math.round(c[0]-tw/2);o.y=Math.round(c[1]-th/2)}
+ if(o.r)o.r=o.r.map(([x,y,w,h])=>{const a=nbRotPt([x,y],d,W,H),b=nbRotPt([x+w,y+h],d,W,H);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])]});
+ return o}
 async function nbEditPages(fn,msg){const d=NBS.doc,keepZ=NBS.zoom,cur=NBS.cur;nbWait(msg);try{const L=await pdflib(),b=await nsGetFile(d);let pdoc;
   try{pdoc=await L.PDFDocument.load(new Uint8Array(await b.arrayBuffer()),{ignoreEncryption:true,updateMetadata:false})}catch(e){throw new Error('load')}
   const anns=[];for(let i=0;i<NBS.pages.length;i++)anns.push(NBS.pages[i].ann||await nsGetAnn(d.id,i));const res=await fn(L,pdoc,anns);if(!res)throw new Error('cancel');
@@ -2794,6 +2800,7 @@ function nbMore(){NBS.cur=nbCurNow();const i=NBS.cur;openSheet(`<div class="row"
   <div class="f nbaddp"><b>Add a blank page after this one</b><div class="row" style="margin:0">${PAPERS.map(([k,n])=>`<button data-n="addpg" data-k="${k}">${n}</button>`).join('')}</div></div>
   <div class="f nbaddp"><b>Add pictures as new pages</b><div class="row" style="margin:0"><button data-n="addimg">🖼️ Choose photos or images…</button></div><span class="note">Each picture becomes its own page after this one. You can pick several.</span></div>
   
+  <div class="f nbaddp"><b>Rotate</b><div class="row" style="margin:0"><button data-n="rotpg" data-d="-90">↺ Rotate left</button><button data-n="rotpg" data-d="90">↻ Rotate right</button><button data-n="rotpg" data-d="180">Turn upside down</button><button data-n="rotall" data-d="90">↻ Rotate all pages</button></div><span class="note">Your writing turns with the page.</span></div>
   <div class="row"><button data-n="clrpg">Clear writing on this page</button><button class="ghost" data-n="delpg" style="color:var(--tom)" ${NBS.pages.length>1?'':'disabled'}>Delete this page</button></div>
   <div class="row"><button class="pri" data-n="exp">Export annotated PDF</button><button data-n="present">${document.fullscreenElement?'Exit full screen':'Full screen'}</button></div><p class="note" id="ndMsg" aria-live="polite"></p>`)}
 /* --- events --- */
@@ -2864,6 +2871,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(A=='clrpg'){closeSheet();nbClearPage();return}
   if(A=='addimg'){let f=$('#nbImgIn');if(!f){f=document.createElement('input');f.type='file';f.id='nbImgIn';f.accept='image/*';f.multiple=true;f.hidden=true;document.body.appendChild(f)}f.value='';f.click();return}
   if(A=='addpg'){const i=NBS.cur,k=b.dataset.k;closeSheet();nbEditPages((Lb,doc,anns)=>{const ref=doc.getPage(i);let{width,height}=ref.getSize();const rot=((ref.getRotation().angle%360)+360)%360;if(rot==90||rot==270)[width,height]=[height,width];if(width>1400||height>1400||width<200||height<200){width=595.28;height=841.89}drawPaper(Lb,doc.insertPage(i+1,[width,height]),k);const r=[...anns.slice(0,i+1),[],...anns.slice(i+1)];r.go=i+1;return r},'Adding a page…');return}
+  if(A=='rotpg'||A=='rotall'){const dg=+b.dataset.d,i=NBS.cur,all=A=='rotall',dims=NBS.pages.map(p=>[p.w,p.h]);closeSheet();
+   nbEditPages((Lb,doc,anns)=>{const n=doc.getPageCount(),r=anns.map(a=>a);for(let k=0;k<n;k++){if(!all&&k!=i)continue;const pg=doc.getPage(k),cur=((pg.getRotation().angle%360)+360)%360;pg.setRotation(Lb.degrees((cur+dg+360)%360));
+     const[W,H]=dims[k]||[0,0];r[k]=(anns[k]||[]).map(s=>nbRotItem(s,dg,W,H))}r.go=i;return r},all?'Rotating all pages…':'Rotating the page…');return}
   if(A=='delpg'){const i=NBS.cur;if(NBS.pages.length<2){nbHint('A document needs at least one page.');return}closeSheet();confirmSheet(`Delete page ${i+1} and its writing?`,()=>nbEditPages((Lb,doc,anns)=>{doc.removePage(i);const r=anns.filter((_,k)=>k!=i);r.go=Math.max(0,i-1);return r},'Deleting the page…'));return}
 });
 addEventListener('resize',()=>{if(NBS){clearTimeout(nbLayout.t);nbLayout.t=setTimeout(nbLayout,150)}});
