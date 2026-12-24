@@ -1144,6 +1144,24 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 #vrail .nfold.vrfold>button i{width:10px!important;height:10px!important;margin:0 6px 0 3px}
 #vrail .nsrt .seg{flex-direction:column!important}
 #vrail .nsrt #nbQ{margin-bottom:2px}
+
+/* shapes: one button with a pop-up */
+.nbshwrap{position:relative;display:inline-flex}
+.nbshbtn{display:inline-flex!important;align-items:center;gap:6px}
+.nbshbtn .nbcar{width:13px!important;height:13px!important;opacity:.6;transition:transform .15s}
+.nbshbtn[aria-expanded=true] .nbcar{transform:rotate(180deg)}
+.nbshpop{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:30;background:#fff;border:1px solid #e3e6ef;border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:8px;display:flex;flex-direction:column;gap:6px;animation:shpop .14s ease-out}
+.nbshpop:after{content:'';position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;filter:drop-shadow(0 1px 0 #e3e6ef)}
+@keyframes shpop{from{opacity:0;margin-bottom:-6px}to{opacity:1;margin-bottom:0}}
+.nbshrow{display:flex;gap:4px}
+.nbshrow button{display:flex!important;flex-direction:column;align-items:center;gap:2px;min-width:64px;min-height:54px!important;padding:6px 8px!important;border-radius:12px!important;border:0!important;background:#f4f5fa!important;color:#1e293b!important;box-shadow:none!important}
+.nbshrow button small{font-size:11px;font-weight:600}
+.nbshrow button[aria-pressed=true]{background:#eef0ff!important;color:#4338ca!important;box-shadow:inset 0 0 0 2px #6366f1!important}
+.nbshrow button svg{width:22px;height:22px}
+.nbshsty button{flex:1;flex-direction:row!important;justify-content:center;min-height:40px!important;gap:6px}
+.nbshsty button span{font-size:13px;font-weight:600}
+
+.nbshpop{position:fixed!important;transform:translateX(-50%);z-index:80!important}
 </style>
 </head>
 <body>
@@ -2741,12 +2759,20 @@ function nbBar(){const pal=nTool=='hl'||nTool=='fill'?NHL:NPEN,SH=['line','rect'
    ${nTool=="er"||nTool=="hand"?'':`<span class="bcols" role="group" aria-label="Colour">${(pal===NHL?NHL.map((_,i)=>i):PORD).map(i=>`<button data-nc="${i}" class="${pal[i]=='#ffffff'?'wh':''}" aria-pressed="${nCol==i}" aria-label="${pal===NHL?HNAME[i]:PNAME[i]}" title="${pal===NHL?HNAME[i]:PNAME[i]}" style="--c:${pal[i]}"></button>`).join('')}</span>`}
    ${nTool=="hand"||nTool=="fill"?'':`<label class="nsz" title="Size"><i id="nbSzDot" style="--d:${Math.max(3,Math.min(22,szW(nTool)*(nTool=="hl"?.8:nTool=="er"?.5:nTool=="tx"?.6:2.4)))}px"></i><input type="range" id="nbSz" min="1" max="15" step="1" value="${szVal(nTool)}" aria-label="Size, 1 to 15"><b id="nbSzN">${szVal(nTool)}</b></label>`}
    ${opts?`<span class="nbopts">${opts}</span>`:''}</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-n=shout],[data-n=shfill]');if(!b||!NBS)return;e.stopPropagation();S.nbShFill=b.dataset.n=='shfill';save();if(!['rect','oval','tri'].includes(nTool))nTool=S.nbShape&&S.nbShape!='line'?S.nbShape:'rect';nbRefreshBar();nbHint(S.nbShFill?'Shapes will be filled with the colour.':'Shapes will have a border only.')},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-n=shout],[data-n=shfill]');if(!b||!NBS)return;e.stopPropagation();S.nbShFill=b.dataset.n=='shfill';save();if(!['rect','oval','tri'].includes(nTool))nTool=S.nbShape&&S.nbShape!='line'?S.nbShape:'rect';S.nbShape=nTool;nbRefreshBar();nbShPlace();nbHint(S.nbShFill?'Shapes will be filled with the colour.':'Shapes will have a border only.')},true);
+let nbShOpen=false;
+function nbShPlace(){const pop=document.querySelector('.nbshpop'),btn=document.querySelector('[data-n=shpmenu]');if(!pop||!btn)return;const r=btn.getBoundingClientRect();pop.style.left=Math.max(8+pop.offsetWidth/2,Math.min(innerWidth-8-pop.offsetWidth/2,r.left+r.width/2))+'px';pop.style.bottom=(innerHeight-r.top+10)+'px'}
+document.addEventListener('click',e=>{if(!NBS)return;const t=e.target.closest&&e.target;
+ if(t.closest('[data-n=shpmenu]')){e.stopPropagation();nbShOpen=!nbShOpen;nbRefreshBar();nbShPlace();return}
+ const pk=t.closest('[data-shpick]');if(pk){S.nbShape=pk.dataset.nt;setTimeout(()=>{nbShOpen=false;nbRefreshBar()},0);return}
+ if(nbShOpen&&!t.closest('.nbshwrap')){nbShOpen=false;nbRefreshBar()}},true);
 function nbBot(){const z=NBS?Math.round(NBS.zoom*100):100;
   if(S.nbBotHide)return `<button class="nbshow" data-n="bot" aria-label="Show bottom bar">︿ Grid, zoom, pages</button>`;
   return `<button data-n="grid" aria-pressed="${!!S.nbGrid}" title="Grid with snapping">${NI('<path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>')}<span class="pol">Grid</span></button>
   ${S.nbGrid?`<span class="seg" role="group" aria-label="Two fingers move"><span class="bl">Pinch</span><button data-n="pgrid" aria-pressed="${S.nbPinch!='page'}">Grid</button><button data-n="ppage" aria-pressed="${S.nbPinch=='page'}">Page</button></span><button data-n="greset">Reset grid</button>`:''}
-  <span class="seg nbshp" role="group" aria-label="Shapes"><span class="bl">Shapes</span>${NTOOLS.filter(([k])=>['line','rect','oval','tri'].includes(k)).map(([k,n,d])=>`<button data-nt="${k}" aria-pressed="${nTool==k}" aria-label="${n}" title="${n}">${NI(d)}</button>`).join('')}<span class="nbshf" role="group" aria-label="Shape style"><button data-n="shout" aria-pressed="${!S.nbShFill}" title="Border only">${NI('<rect x="5" y="5" width="14" height="14" rx="2"/>')}<span class="pol">Outline</span></button><button data-n="shfill" aria-pressed="${!!S.nbShFill}" title="Filled with colour"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg><span class="pol">Filled</span></button></span></span>
+  <span class="nbshwrap"><button class="nbshbtn" data-n="shpmenu" aria-pressed="${['line','rect','oval','tri'].includes(nTool)}" aria-expanded="${!!nbShOpen}" title="Shapes">${(()=>{const k=['line','rect','oval','tri'].includes(nTool)?nTool:(S.nbShape||'rect'),t=NTOOLS.find(x=>x[0]==k);return t?(S.nbShFill&&k!='line'?`<svg viewBox="0 0 24 24" aria-hidden="true">${t[2].replace(/<(rect|ellipse|path)/g,'<$1 fill="currentColor"')}</svg>`:NI(t[2])):''})()}<span class="pol">Shapes</span><svg class="nbcar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  ${nbShOpen?`<div class="nbshpop" role="dialog" aria-label="Shapes"><div class="nbshrow">${NTOOLS.filter(([k])=>['line','rect','oval','tri'].includes(k)).map(([k,n,d])=>`<button data-nt="${k}" data-shpick="1" aria-pressed="${nTool==k}" aria-label="${n}" title="${n}">${NI(d)}<small>${n}</small></button>`).join('')}</div>
+   <div class="nbshrow nbshsty"><button data-n="shout" aria-pressed="${!S.nbShFill}">${NI('<rect x="5" y="5" width="14" height="14" rx="2"/>')}<span>Outline</span></button><button data-n="shfill" aria-pressed="${!!S.nbShFill}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg><span>Filled</span></button></div></div>`:''}</span>
   <button data-n="ponly" aria-pressed="${pencilOnly()}" title="Pencil only: fingers and palm never write">${NI('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M15 19l2 2 4-4" stroke-width="2.4"/>')}<span class="pol">${pencilOnly()?'Pencil only':'Finger draws'}</span></button>
   <span class="seg"><button data-n="zout" aria-label="Zoom out">−</button><button data-n="fit" title="Fit width">${z}%</button><button data-n="zin" aria-label="Zoom in">+</button></span>
   <span class="seg"><button data-n="pprev" aria-label="Previous page">‹</button><button class="nbpg" id="nbpg" data-n="pgpick" aria-label="Choose page">${NBS&&NBS.pages.length?(NBS.cur+1)+' / '+NBS.pages.length:''}</button><button data-n="pnext" aria-label="Next page">›</button></span>
