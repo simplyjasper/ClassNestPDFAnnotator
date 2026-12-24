@@ -2422,7 +2422,7 @@ render();
 
 /* ================= NOTES: PDF library + annotation ================= */
 const PDFJS_V='6.2.108',PDFJS_URL=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/legacy/build/pdf.min.mjs`,PDFW_URL=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/legacy/build/pdf.worker.min.mjs`,PDFLIB_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
-const NBMAX=20*1024*1024;
+const NBMAX=200*1024*1024;
 /* --- device store (IndexedDB) --- */
 function idb(){if(idb.p)return idb.p;idb.p=new Promise(res=>{try{const r=indexedDB.open('classnest',1);r.onupgradeneeded=()=>{const d=r.result;['files','kv'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n)})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return idb.p}
 async function iget(st,k){const d=await idb();if(!d)return;return new Promise(r=>{try{const q=d.transaction(st).objectStore(st).get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch(e){r()}})}
@@ -2498,7 +2498,8 @@ function viewNotes(){if(!NS.lib){nsInit().then(()=>{if(tab=='nt')render()});retu
   <div>${nbSel?`<div class="nselbar" role="toolbar" aria-label="Selected notes"><b>${nbSel.size} selected</b><button data-n="nselall" data-ids="${docs.map(d=>d.id).join(',')}">${docs.length&&docs.every(d=>nbSel.has(d.id))?'Clear all':'Select all'}</button><span class="nselmv">Move to ${folderSelect('nbMv',nbF!='all'&&nbF!='recent'&&nbF!='star'?nbF:'gen')}<button data-n="nselmove" ${nbSel.size?'':'disabled'}>Move</button></span><button class="neg" data-n="nseldel" ${nbSel.size?'':'disabled'}>Delete</button><button class="ghost" data-n="nselmode">Done</button></div>`:''}${docs.length?`<div class="ngrid${nbSel?' selmode':''}">${docs.map(d=>`<div class="ncard"><button class="nthumb${nbSel&&nbSel.has(d.id)?' sel':''}" ${nbSel?`data-nsel="${d.id}" aria-pressed="${nbSel.has(d.id)}" aria-label="Select ${esc(d.name)}"`:`data-nopen="${d.id}" aria-label="Open ${esc(d.name)}"`}>${nbSel?'<span class="nchk" aria-hidden="true">✓</span>':''}<img data-th="${d.id}" alt=""><span class="npages">${d.pages} page${d.pages==1?'':'s'}</span></button>
     <div class="nmeta"><button class="ghost nstar ${d.star?'on':''}" data-nstar="${d.id}" aria-label="${d.star?'Unstar':'Star'}">★</button><div><b>${esc(d.name)}</b><small>${nbF=='all'||nbF=='recent'||nbF=='star'?esc(fName(d.folder))+' · ':''}${esc(dt(d.updated||d.created))}</small></div><button class="ghost nmore" data-nmenu="${d.id}" aria-label="More options">⋯</button></div></div>`).join('')}</div>`
    :`<div class="empty"><h2>${q?'No notes match':'No notes here yet'}</h2><p>${q?'Try another search.':'Import a PDF worksheet or start a new notebook.'}</p></div>`}</div></div>
-  <p class="note" style="margin-top:10px">${NS.mode=='cloud'?'Notes are saved to your Claude account, so they follow you to other devices.':'Notes are saved on this device only.'} Up to 20 MB per file.</p>`}
+  <p class="note" style="margin-top:10px">${NS.mode=='cloud'?'Notes are saved to your Claude account, so they follow you to other devices.':'Notes are saved on this device only.'} Up to ${nbMaxT()} per file.</p>`}
+const nbMax=()=>((typeof NS!='undefined'&&NS.mode=='cloud')?30:200)*1048576,nbMaxT=()=>Math.round(nbMax()/1048576)+' MB';
 let thQ=[],thRun=false;const thTried=new Set();
 async function fillThumbs(){const imgs=[...document.querySelectorAll('img[data-th]')];for(const im of imgs){const id=im.dataset.th,t=await iget('kv','th:'+id);if(t)im.src=t;else if(!thQ.includes(id)&&!thTried.has(id)){thTried.add(id);thQ.push(id)}}if(!thRun)runThumbs()}
 async function runThumbs(){thRun=true;while(thQ.length){if(NBS){await new Promise(r=>setTimeout(r,1500));continue}const id=thQ.shift(),d=NS.lib.docs.find(x=>x.id==id);if(!d)continue;try{const b=await nsGetFile(d),pdf=await openPdf(new Uint8Array(await b.arrayBuffer()));const t=await makeThumb(pdf);pdfClose(pdf);await iput('kv','th:'+id,t);document.querySelectorAll(`img[data-th="${id}"]`).forEach(i=>i.src=t)}catch(e){}}thRun=false}
@@ -2506,10 +2507,10 @@ function nbMsg(t){nbBusy=t;const m=$('#ntMsg');if(m)m.textContent=t}
 async function nbImport(files){const L=NS.lib,folder=L.folders.some(f=>f.id==nbF)?nbF:'gen';let ok=0;
   for(const f of files){try{nbMsg(`Importing ${f.name}…`);let blob=f;const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
     if(!isPdf){if(!/^image\//.test(f.type))throw new Error('type');blob=await imageToPdf(f)}else blob=new Blob([await f.arrayBuffer()],{type:'application/pdf'})
-    if(blob.size>NBMAX)throw new Error('big');const pdf=await openPdf(new Uint8Array(await blob.arrayBuffer()));const pages=pdf.numPages,th=await makeThumb(pdf);pdfClose(pdf);
+    if(blob.size>nbMax())throw new Error('big');const pdf=await openPdf(new Uint8Array(await blob.arrayBuffer()));const pages=pdf.numPages,th=await makeThumb(pdf);pdfClose(pdf);
     const d={id:uid(),name:f.name.replace(/\.[^.]+$/,'').slice(0,80)||'Untitled',folder,pages,created:Date.now(),updated:Date.now(),star:false};
     await nsPutFile(d,blob);await iput('kv','th:'+d.id,th);L.docs.push(d);nsSaveLib();ok++}
-   catch(e){nbBusy='';const m=e.message=='big'?`${f.name} is over 20 MB. Try compressing it first.`:e.message=='type'?`${f.name} isn't a PDF or image.`:/password/i.test(e.name||'')||/password/i.test(e.message||'')?`${f.name} is password-protected.`:`Couldn't import ${f.name}.`;alert2(m)}}
+   catch(e){nbBusy='';const m=e.message=='big'?`${f.name} is over ${nbMaxT()}. Try compressing it first.`:e.message=='type'?`${f.name} isn't a PDF or image.`:/password/i.test(e.name||'')||/password/i.test(e.message||'')?`${f.name} is password-protected.`:`Couldn't import ${f.name}.`;alert2(m)}}
   nbBusy=ok?`Imported ${ok} file${ok==1?'':'s'} into ${fName(folder)}.`:'';render();if(ok)setTimeout(()=>{nbBusy='';const m=$('#ntMsg');m&&(m.innerHTML=`Imports go into <b>${esc(fName(L.folders.some(f=>f.id==nbF)?nbF:'gen'))}</b>. PDFs and photos of worksheets work.`)},4000)}
 function alert2(t){openSheet(`<h2 style="font-size:22px;margin-bottom:8px">Notes</h2><p>${esc(t)}</p><button class="pri" data-act="close">OK</button>`)}
 const folderSelect=(id,cur)=>`<select id="${id}">${NS.lib.folders.map(f=>`<option value="${f.id}" ${f.id==cur?'selected':''}>${esc(f.name)}</option>`).join('')}</select>`;
@@ -2780,12 +2781,12 @@ async function nbEditPages(fn,msg){const d=NBS.doc,keepZ=NBS.zoom,cur=NBS.cur;nb
   try{pdoc=await L.PDFDocument.load(new Uint8Array(await b.arrayBuffer()),{ignoreEncryption:true,updateMetadata:false})}catch(e){throw new Error('load')}
   const anns=[];for(let i=0;i<NBS.pages.length;i++)anns.push(NBS.pages[i].ann||await nsGetAnn(d.id,i));const res=await fn(L,pdoc,anns);if(!res)throw new Error('cancel');
   let bytes;try{bytes=await pdoc.save({useObjectStreams:false})}catch(e){throw new Error('save')}const blob=new Blob([bytes],{type:'application/pdf'});
-  if(blob.size>NBMAX)throw new Error('big');
+  if(blob.size>nbMax())throw new Error('big');
   await iput('files',d.id,blob);d.size=blob.size;const n=pdoc.getPageCount();for(let i=0;i<Math.max(n,anns.length);i++){if(i<n)nsSaveAnn(d.id,i,res[i]||[]);else nsDelAnn(d.id,i)}
   d.pages=n;d.updated=Date.now();nsSaveLib();idel('kv','th:'+d.id);
   if(NS.mode=='cloud'){(async()=>{for(let k=0;k<3;k++){try{const r=await NS.as.upload(blob);if(d.asset&&d.asset!=r.id){try{await NS.as.delete(d.asset)}catch(e){}}d.asset=r.id;d.url=r.url;nsSaveLib();return}catch(e){await new Promise(r=>setTimeout(r,1500*(k+1)))}}nbHint('Saved on this iPad. Syncing to your account will be retried.')})()}
   nbClose();await openDoc(d.id);if(NBS){NBS.zoom=keepZ;nbLayout();const t=NBS.pages[Math.min(res.go??cur,n-1)];t&&($('#nbs').scrollTop=t.el.offsetTop-10);NBS.cur=Math.min(res.go??cur,n-1);nbRefreshBar()}nbWait()}
- catch(e){nbWait();if(e.message=='cancel')return;nbHint(e.message=='big'?'The file would be over 20 MB.':e.message=='load'?"This PDF is locked or damaged, so its pages can't be changed.":e.message=='img'?"Couldn't read that picture. Try a JPEG or PNG.":"Couldn't change the pages. Please try again.")}}
+ catch(e){nbWait();if(e.message=='cancel')return;nbHint(e.message=='big'?`The file would be over ${nbMaxT()}.`:e.message=='load'?"This PDF is locked or damaged, so its pages can't be changed.":e.message=='img'?"Couldn't read that picture. Try a JPEG or PNG.":"Couldn't change the pages. Please try again.")}}
 async function nbImgPage(file){const bm=await createImageBitmap(file).catch(()=>null);let w,h,src;if(bm){w=bm.width;h=bm.height;src=bm}else{const u=URL.createObjectURL(file);src=await new Promise((r,j)=>{const im=new Image();im.onload=()=>r(im);im.onerror=j;im.src=u}).catch(()=>null);if(!src)throw new Error('img');w=src.naturalWidth;h=src.naturalHeight}
  const sc=Math.min(1,2400/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(src,0,0,cv.width,cv.height);
  const jb=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));if(!jb)throw new Error('img');return{bytes:new Uint8Array(await jb.arrayBuffer()),w:cv.width,h:cv.height}}
