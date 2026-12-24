@@ -1057,7 +1057,20 @@ main button{min-height:34px!important;padding:0 12px;font-size:13px!important}
 .nbpg{color:var(--ink)}
 body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyright{bottom:calc(56px + env(safe-area-inset-bottom))!important}
 
-#ja-copyright{bottom:6px!important}body:has(.nb:not([hidden])) #ja-copyright{bottom:calc(56px + env(safe-area-inset-bottom))!important}</style>
+#ja-copyright{bottom:6px!important}body:has(.nb:not([hidden])) #ja-copyright{bottom:calc(56px + env(safe-area-inset-bottom))!important}
+/* writing toolbar on one row (wide screens) */
+@media (min-width:1000px){
+ .nbbar{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap}
+ .nbbar>.nbr1,.nbbar>.nbr2{display:contents}
+ .nbr1>.nbx{order:0}.nbr1>.nbtitle{order:1;flex:1 1 60px!important;min-width:40px!important}
+ .nbr2>*{order:2}.nbr1>.seg{order:3;margin-left:auto}.nbr1>.nbmore{order:4}
+ .nbr2>*+*{margin-left:4px!important}.nbr2>*+*:before{display:none}
+ .nbbar .nsz input[type=range]{width:88px!important;min-width:60px}
+ .nbbar .nbtools button{padding:0 6px!important}
+ .nbbar .bcols button{width:25px!important;height:25px!important}
+}
+@media (min-width:1000px) and (max-width:1180px){.nbr1>.nbtitle{display:none!important}.nbbar .nbtools button{padding:0 5px!important}.nbbar .nsz input[type=range]{width:70px!important}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -2570,12 +2583,14 @@ const gfxDraw=gfxMove;
 function gfxEnd(quiet){if(!GX)return;const X=GX;GX=null;if(!quiet)gridApply();requestAnimationFrame(()=>{X.p.gd&&(X.p.gd.style.visibility='');X.cv.width=0;X.cv.height=0;X.wrap.remove()})}
 function gridApply(){const pat=document.getElementById('nbgp');if(!pat||!NBS)return;const g=G(),s=g.s;pat.setAttribute('width',s);pat.setAttribute('height',s);pat.setAttribute('patternTransform',`translate(${g.x} ${g.y}) rotate(${g.a})`);
   pat.firstElementChild.setAttribute('d',`M0 0H${s}M0 ${s}H${s}M0 0V${s}M${s} 0V${s}`);document.querySelectorAll('#nb .nbgrid').forEach(x=>x.style.display=S.nbGrid?'':'none')}
-const SZR={pen:[.75,6],cal:[1.5,16],hl:[4,28],er:[4,44],tx:[9,40]},szKey=t=>t=='hl'||t=='er'||t=='tx'||t=='cal'?t:'pen';
-const szVal=t=>{S.nbSz=S.nbSz||{};return S.nbSz[szKey(t)]||({pen:3,cal:4,hl:5,er:4,tx:4}[szKey(t)])};
+const SZR={pen:[.75,11.25],cal:[1.5,30.5],hl:[4,52],er:[4,84],tx:[9,40]},szKey=t=>t=='hl'||t=='er'||t=='tx'||t=='cal'?t:'pen';
+const szVal=t=>{S.nbSz=S.nbSz||{};return S.nbSz[szKey(t)]||({pen:4,cal:4,hl:5,er:4,tx:4}[szKey(t)])};
 const szW=t=>{const r=SZR[szKey(t)],v=szVal(t);return Math.round((r[0]+(r[1]-r[0])*Math.pow((v-1)/9,1.3))*100)/100};
-let NBS=null,nTool='pen',nCol=0,nSz=1,nUndo=[],nRedo=[],nPen=false;
+(()=>{try{if(!S.nbDef2){S.nbSz=S.nbSz||{};if(!S.nbSz.pen||S.nbSz.pen==3)S.nbSz.pen=4;S.nbDef2=1}}catch(_){}})();
+let NBS=null,nTool='pen',nCol=1,nSz=1,nUndo=[],nRedo=[],nPen=false;
 function nPaint(x,s){const P=s.p||[];x.save();x.lineCap='round';x.lineJoin='round';
   if(s.t=='tx'){x.fillStyle=NPEN[s.c]||'#000';x.font=`600 ${s.z}px Nunito, Arial, sans-serif`;x.textBaseline='top';String(s.text).split('\n').forEach((l,i)=>x.fillText(l,s.x,s.y+i*s.z*1.25));x.restore();return}
+  if(s.t=='fl'){x.fillStyle=NPEN[s.c]||'#2563eb';x.beginPath();(s.r||[]).forEach(r=>x.rect(r[0],r[1],r[2],r[3]));x.fill();x.restore();return}
   if(s.t=='hlr'){x.fillStyle=NHL[s.c]||'#fff04a';(s.r||[]).forEach(r=>{x.beginPath();x.roundRect?x.roundRect(r[0],r[1],r[2],r[3],Math.min(2.5,r[3]/4)):x.rect(r[0],r[1],r[2],r[3]);x.fill()});x.restore();return}
   if(!P.length){x.restore();return}
   const col=s.t=='hl'?NHL[s.c]:NPEN[s.c]||'#000',w=s.w;
@@ -2590,7 +2605,7 @@ function nPaint(x,s){const P=s.p||[];x.save();x.lineCap='round';x.lineJoin='roun
   for(let i=1;i<P.length;i++){const p0=P[i-1],p1=P[i],pm=i>1?[(P[i-2][0]+p0[0])/2,(P[i-2][1]+p0[1])/2]:p0,m=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2];x.lineWidth=s.t=='er'?w:w*(.5+((p0[2]+p1[2])/2)*.8);x.beginPath();x.moveTo(pm[0],pm[1]);x.quadraticCurveTo(p0[0],p0[1],m[0],m[1]);x.stroke()}
   x.restore()}
 const NI=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-const NTOOLS=[['pen','Pen','<path d="M4 20l4-1 11-11-3-3L5 16z M14 6l3 3"/>'],['cal','Calligraphy','<path d="M12 3l5 5-7 9-4-4z"/><path d="M6 13l-2 7 7-2"/><circle cx="12.5" cy="9.5" r="1"/>'],['hl','Highlighter','<path d="M5 19h6M9 15l-3 3 1 1h4l1-1M9 15l7-7 3 3-7 7z"/>'],['er','Eraser','<path d="M7 20h11M5 15l8-8 6 6-5 5H9z"/>'],['tx','Text','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'],['line','Line','<path d="M5 19L19 5"/>'],['rect','Box','<rect x="4" y="6" width="16" height="12" rx="1.5"/>'],['oval','Circle','<ellipse cx="12" cy="12" rx="8" ry="6"/>'],['hand','Scroll','<path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-1.5v-3a1.5 1.5 0 013 0V11m0-3a1.5 1.5 0 013 0v5c0 4-2.5 7-6.5 7-3 0-4.5-1.5-6-4l-1.8-3.2a1.4 1.4 0 012.3-1.6L8 13"/>']];
+const NTOOLS=[['pen','Pen','<path d="M4 20l4-1 11-11-3-3L5 16z M14 6l3 3"/>'],['cal','Calligraphy','<path d="M12 3l5 5-7 9-4-4z"/><path d="M6 13l-2 7 7-2"/><circle cx="12.5" cy="9.5" r="1"/>'],['hl','Highlighter','<path d="M5 19h6M9 15l-3 3 1 1h4l1-1M9 15l7-7 3 3-7 7z"/>'],['er','Eraser','<path d="M7 20h11M5 15l8-8 6 6-5 5H9z"/>'],['tx','Text','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'],['fill','Fill','<path d="M4.5 11.5l7-7 7 7-7 7z"/><path d="M4.5 11.5h14"/><path d="M20 15.5s1.8 2.2 1.8 3.4a1.8 1.8 0 01-3.6 0c0-1.2 1.8-3.4 1.8-3.4z" fill="currentColor"/>'],['line','Line','<path d="M5 19L19 5"/>'],['rect','Box','<rect x="4" y="6" width="16" height="12" rx="1.5"/>'],['oval','Circle','<ellipse cx="12" cy="12" rx="8" ry="6"/>'],['hand','Scroll','<path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-1.5v-3a1.5 1.5 0 013 0V11m0-3a1.5 1.5 0 013 0v5c0 4-2.5 7-6.5 7-3 0-4.5-1.5-6-4l-1.8-3.2a1.4 1.4 0 012.3-1.6L8 13"/>']];
 function nbBar(){const pal=nTool=='hl'?NHL:NPEN,SH=['line','rect','oval'],isSh=SH.includes(nTool),shp=isSh?nTool:(S.nbShape||'line');
   const T=NTOOLS.filter(([k])=>!SH.includes(k)||k==shp).map(([k,n,d])=>SH.includes(k)?[k,'Shapes',d,1]:[k,n,d]);
   const opts=nTool=="er"?`<span class="seg" role="group" aria-label="Eraser"><button data-n="erpart" aria-pressed="${S.nbEraseMode!="stroke"}">Part</button><button data-n="erwhole" aria-pressed="${S.nbEraseMode=="stroke"}">Whole stroke</button></span>`
@@ -2602,7 +2617,7 @@ function nbBar(){const pal=nTool=='hl'?NHL:NPEN,SH=['line','rect','oval'],isSh=S
    <button data-n="more" aria-label="More options" class="nbmore">⋯</button><button data-n="top" class="nbmore" aria-label="Hide toolbar" title="Hide toolbar">︽</button></div>
   <div class="nbr2"><span class="seg nbtools" role="group" aria-label="Tool">${T.map(([k,n,d,sh])=>`<button data-nt="${k}" aria-pressed="${sh?isSh:nTool==k}" aria-label="${n}" title="${n}">${NI(d)}${sh?'<i class="nbcaret"></i>':''}</button>`).join('')}</span>
    ${nTool=="er"||nTool=="hand"?'':`<span class="bcols" role="group" aria-label="Colour">${pal.map((c,i)=>`<button data-nc="${i}" aria-pressed="${nCol==i}" aria-label="Colour ${i+1}" style="--c:${c}"></button>`).join('')}</span>`}
-   ${nTool=="hand"?'':`<label class="nsz" title="Size"><i id="nbSzDot" style="--d:${Math.max(3,Math.min(22,szW(nTool)*(nTool=="hl"?.8:nTool=="er"?.5:nTool=="tx"?.6:2.4)))}px"></i><input type="range" id="nbSz" min="1" max="10" step="1" value="${szVal(nTool)}" aria-label="Size, 1 to 10"><b id="nbSzN">${szVal(nTool)}</b></label>`}
+   ${nTool=="hand"||nTool=="fill"?'':`<label class="nsz" title="Size"><i id="nbSzDot" style="--d:${Math.max(3,Math.min(22,szW(nTool)*(nTool=="hl"?.8:nTool=="er"?.5:nTool=="tx"?.6:2.4)))}px"></i><input type="range" id="nbSz" min="1" max="10" step="1" value="${szVal(nTool)}" aria-label="Size, 1 to 10"><b id="nbSzN">${szVal(nTool)}</b></label>`}
    ${opts?`<span class="nbopts">${opts}</span>`:''}</div>`}
 function nbBot(){const z=NBS?Math.round(NBS.zoom*100):100;
   if(S.nbBotHide)return `<button class="nbshow" data-n="bot" aria-label="Show bottom bar">︿ Grid, zoom, pages</button>`;
@@ -2689,7 +2704,7 @@ function nbUnrender(i){const p=NBS.pages[i];if(!p.rs)return;if(p.task){try{p.tas
 /* ink = highlighter layer (one flat layer at 40%) + pen layer; overlapping highlights never darken */
 function scr(n,W,H){const c=scr[n]||(scr[n]=document.createElement('canvas'));if(c.width!=W||c.height!=H){c.width=W;c.height=H}else c.getContext('2d').clearRect(0,0,W,H);return c}
 function inkLayers(strokes,W,H,s,hlC,penC){const a=hlC.getContext('2d'),b=penC.getContext('2d');a.setTransform(s,0,0,s,0,0);b.setTransform(s,0,0,s,0,0);
-  strokes.forEach(t=>{const H=t.t=='hl'||t.t=='hlr';if(H||t.t=='er')nPaint(a,t);if(!H)nPaint(b,t)});a.setTransform(1,0,0,1,0,0);b.setTransform(1,0,0,1,0,0)}
+  strokes.forEach(t=>{const H=t.t=='hl'||t.t=='hlr'||t.t=='fl';if(H||t.t=='er')nPaint(a,t);if(!H)nPaint(b,t)});a.setTransform(1,0,0,1,0,0);b.setTransform(1,0,0,1,0,0)}
 function inkCompose(x,hlC,penC){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.globalAlpha=1;x.drawImage(hlC,0,0);x.drawImage(penC,0,0)}
 function nbInk(i,live){const p=NBS.pages[i];if(!p||!p.rs)return;const W=p.ic.width,H=p.ic.height,x=p.ic.getContext('2d');if(!W)return;
   if(!live){const a=scr('a',W,H),b=scr('b',W,H);inkLayers(p.ann||[],W,H,p.rs,a,b);inkCompose(x,a,b);return}
@@ -2709,7 +2724,7 @@ async function hlSnap(i,s){const p=NBS.pages[i];try{if(!p.tc){const tc=await p.p
   if(!R.length)return s;R.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);const out=[];R.forEach(r=>{const l=out[out.length-1];if(l&&Math.abs(l[1]-r[1])<1.5&&Math.abs(l[3]-r[3])<2&&r[0]<=l[0]+l[2]+4){const e=Math.max(l[0]+l[2],r[0]+r[2]);l[2]=e-l[0]}else out.push(r.slice())});
   return{t:'hlr',c:s.c,r:out.map(r=>r.map(v=>Math.round(v*10)/10))}}catch(e){return s}}
 function strokeHit(s,x,y,r){const d2=(ax,ay,bx,by)=>{const vx=bx-ax,vy=by-ay,l=vx*vx+vy*vy,t=l?Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/l)):0;return Math.hypot(x-ax-t*vx,y-ay-t*vy)};
-  if(s.t=='er')return false;if(s.t=='hlr')return (s.r||[]).some(q=>x>=q[0]-r&&x<=q[0]+q[2]+r&&y>=q[1]-r&&y<=q[1]+q[3]+r);
+  if(s.t=='er')return false;if(s.t=='hlr'||s.t=='fl')return (s.r||[]).some(q=>x>=q[0]-r&&x<=q[0]+q[2]+r&&y>=q[1]-r&&y<=q[1]+q[3]+r);
   if(s.t=='tx'){const L=String(s.text).split('\n'),w=Math.max(...L.map(l=>l.length))*s.z*.55,hh=L.length*s.z*1.25;return x>=s.x-r&&x<=s.x+w+r&&y>=s.y-r&&y<=s.y+hh+r}
   const P=s.p||[],rr=r+(s.w||2)/2;if(!P.length)return false;const a=P[0],b=P[P.length-1];
   if(s.t=='line')return d2(a[0],a[1],b[0],b[1])<=rr;
@@ -2759,6 +2774,7 @@ function nbBindPointers(){const sc=$('#nbs');
    if(nTool=='hand'){pan={x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:sc.scrollTop,id:e.pointerId};try{sc.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
    if(nLive||!p.rs)return;e.preventDefault();const pt=nbPt(e,p);
    if(nTool=='tx'){nbText(i,pt);return}
+   if(nTool=='fill'){nbFill(i,pt);return}
    if(nTool=='er'&&S.nbEraseMode=='stroke'){p.ann=p.ann||[];nLive={i,id:e.pointerId,touch:e.pointerType=='touch',erase:true,removed:[]};try{c.setPointerCapture(e.pointerId)}catch(_){}eraseAt(i,pt);return}
    p.hlC=null;p.penC=null;
    const w=szW(nTool),rule=['pen','cal','hl','line'].includes(nTool)?mtRule(i,pt):null;let p0=pt;if(rule)p0=rule.start(pt);else if(S.nbGrid&&['line','rect','oval'].includes(nTool))snapPt(pt);nLive={i,id:e.pointerId,touch:e.pointerType=='touch',rule,s:{t:nTool,c:nCol,w,p:[p0],ruled:!!rule}};try{c.setPointerCapture(e.pointerId)}catch(_){}nbInk(i,nLive.s)});
@@ -2772,6 +2788,24 @@ function nbBindPointers(){const sc=$('#nbs');
   sc.addEventListener('pointerup',end);sc.addEventListener('pointercancel',end);
   let st;sc.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{if(!NBS)return;const mid=sc.scrollTop+sc.clientHeight/3;let cur=0;NBS.pages.forEach((p,i)=>{if(p.el.offsetTop<=mid)cur=i});if(cur!=NBS.cur){NBS.cur=cur;const e2=$('#nbpg');e2&&(e2.textContent=(cur+1)+' / '+NBS.pages.length)}},80)},{passive:true})}
 function nbPt(e,p){const r=p.ic.getBoundingClientRect();return[(e.clientX-r.left)/r.width*p.w,(e.clientY-r.top)/r.height*p.h,e.pointerType=='pen'?(e.pressure||.5):.5]}
+function nbFill(i,pt){const p=NBS.pages[i];if(!p||!p.rs||!p.pc.width)return;const W=p.pc.width,H=p.pc.height,s=p.rs;
+ let A,B;try{A=p.pc.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;B=p.ic.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data}catch(e){nbHint("Couldn't fill here.");return}
+ const sx=Math.max(0,Math.min(W-1,Math.round(pt[0]*s))),sy=Math.max(0,Math.min(H-1,Math.round(pt[1]*s))),col=k=>{const a=B[k+3]/255;return[A[k]*(1-a)+B[k]*a,A[k+1]*(1-a)+B[k+1]*a,A[k+2]*(1-a)+B[k+2]*a]};
+ const c0=col((sy*W+sx)*4),same=q=>{const c=col(q*4);return Math.abs(c[0]-c0[0])+Math.abs(c[1]-c0[1])+Math.abs(c[2]-c0[2])<110};
+ const M=new Uint8Array(W*H),st=[sx,sy];let n=0;const lim=W*H*.7;
+ while(st.length){const y=st.pop(),x0=st.pop();let x=x0;const row=y*W;if(M[row+x]||!same(row+x))continue;while(x>0&&!M[row+x-1]&&same(row+x-1))x--;let up=false,dn=false;
+  for(;x<W&&!M[row+x]&&same(row+x);x++){M[row+x]=1;n++;if(y>0){const t=same(row-W+x)&&!M[row-W+x];if(t&&!up){st.push(x,y-1);up=true}else if(!t)up=false}if(y<H-1){const t=same(row+W+x)&&!M[row+W+x];if(t&&!dn){st.push(x,y+1);dn=true}else if(!t)dn=false}}
+  if(n>lim){nbHint("That area isn't closed, so it would fill the whole page. Draw or pick a closed shape.");return}}
+ if(n<4)return;
+ /* sample the mask on a 1-unit grid, grow by one cell to cover soft edges, then turn rows into rectangles */
+ const g=1,GW=Math.ceil(W/s/g),GH=Math.ceil(H/s/g),G=new Uint8Array(GW*GH);
+ for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){let on=0;for(let dy=0;dy<2&&!on;dy++)for(let dx=0;dx<2&&!on;dx++){const px=Math.min(W-1,Math.floor((gx+dx*.5+.25)*g*s)),py=Math.min(H-1,Math.floor((gy+dy*.5+.25)*g*s));if(M[py*W+px])on=1}G[gy*GW+gx]=on}
+ const D=new Uint8Array(GW*GH);for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){if(G[gy*GW+gx]){D[gy*GW+gx]=1;continue}if((gx>0&&G[gy*GW+gx-1])||(gx<GW-1&&G[gy*GW+gx+1])||(gy>0&&G[(gy-1)*GW+gx])||(gy<GH-1&&G[(gy+1)*GW+gx]))D[gy*GW+gx]=1}
+ const R=[],open=new Map();
+ for(let gy=0;gy<=GH;gy++){const runs=new Set();if(gy<GH){let x=0;while(x<GW){if(!D[gy*GW+x]){x++;continue}const a=x;while(x<GW&&D[gy*GW+x])x++;runs.add(a+','+x)}}
+  for(const[k,r]of open)if(!runs.has(k)){R.push(r);open.delete(k)}
+  runs.forEach(k=>{if(open.has(k))open.get(k)[3]+=g;else{const[a,b]=k.split(',').map(Number);open.set(k,[a*g,gy*g,(b-a)*g,g])}})}
+ if(!R.length)return;nbCommit(i,{t:'fl',c:nCol,r:R.map(r=>[r[0],r[1],r[2],r[3]+.4])});try{sfx&&0}catch(_){}}
 function nbText(i,pt){const p=NBS.pages[i],z=szW('tx'),ta=document.createElement('textarea');ta.className='nbta';const k=p.cssW/p.w;
   Object.assign(ta.style,{left:pt[0]*k+'px',top:pt[1]*k+'px',fontSize:z*k+'px',color:NPEN[nCol]});p.el.appendChild(ta);ta.focus();setTimeout(()=>ta.focus(),0);
   const done=()=>{const t=ta.value.replace(/\s+$/,'');ta.remove();if(t)nbCommit(i,{t:'tx',c:nCol,z,x:Math.round(pt[0]),y:Math.round(pt[1]),text:t.slice(0,2000)})};ta.addEventListener('blur',done,{once:true});ta.addEventListener('keydown',e=>{if(e.key=='Escape'){ta.value='';ta.blur()}})}
