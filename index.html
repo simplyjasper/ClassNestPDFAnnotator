@@ -2534,6 +2534,7 @@ function exSync(){const n=expDoc.pages;document.querySelectorAll('[data-xp]').fo
 async function exportDoc(d,msgEl,sel){const say=t=>{msgEl&&(msgEl.textContent=t)};try{say('Preparing PDF…');const L=await pdflib(),b=await nsGetFile(d),bytes=new Uint8Array(await b.arrayBuffer());
   const out=await L.PDFDocument.load(bytes,{ignoreEncryption:true}),pages=out.getPages();let n=0;
   const want=sel&&sel.length?sel.filter(i=>i>=0&&i<pages.length):pages.map((_,i)=>i);
+  if(d.vrot)pages.forEach((pg,i)=>{const v=d.vrot[i];if(v){const c=((pg.getRotation().angle%360)+360)%360;pg.setRotation(L.degrees((c+v)%360))}});
   for(let i=0;i<pages.length;i++){if(!want.includes(i))continue;const st=NBS&&NBS.doc.id==d.id&&NBS.pages[i]&&NBS.pages[i].ann?NBS.pages[i].ann:await nsGetAnn(d.id,i);if(!st||!st.length)continue;
    const pg=pages[i],cb=pg.getCropBox(),rot=pg.getRotation().angle%360,w=rot%180?cb.height:cb.width,h=rot%180?cb.width:cb.height,sc=2,cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);
    const x=cv.getContext('2d'),la=document.createElement('canvas'),lb=document.createElement('canvas');[la,lb].forEach(c=>{c.width=cv.width;c.height=cv.height});inkLayers(st,cv.width,cv.height,sc,la,lb);const toPng=async c=>out.embedPng(await (await new Promise(r=>c.toBlob(r,'image/png'))).arrayBuffer());const hasHl=st.some(s=>s.t=='hl'||s.t=='hlr');const hlPng=hasHl?await toPng(la):null;x.drawImage(lb,0,0);const png=await toPng(cv);
@@ -2619,7 +2620,7 @@ async function openDoc(id){await nsInit();const d=NS.lib.docs.find(x=>x.id==id);
   el.innerHTML=`<svg width="0" height="0" style="position:absolute"><defs><pattern id="nbgp" patternUnits="userSpaceOnUse" width="20" height="20"><path d="" fill="none" stroke="rgba(37,99,235,.2)" stroke-width=".4"/></pattern></defs></svg><div class="nbbar" id="nbbar"></div><div class="nbs" id="nbs"><div class="nbcol" id="nbcol"><div class="empty" style="color:#cfe0d8">Opening ${esc(d.name)}…</div></div></div><div class="nbbot" id="nbbot"></div><div class="nbhint" id="nbhint" aria-live="polite"></div>`;
   NBS={doc:d,pages:[],zoom:1,cur:0};nbRefreshBar();
   try{const b=await nsGetFile(d),bytes=new Uint8Array(await b.arrayBuffer());let pdf;try{pdf=await openPdf(bytes.slice())}catch(e1){pdfjs.p=null;pdfWorkerMode='fake';pdf=await openPdf(bytes.slice())}if(!NBS||NBS.doc!==d){pdfClose(pdf);return}NBS.pdf=pdf;
-   for(let i=0;i<pdf.numPages;i++){const pg=await pdf.getPage(i+1),v=pg.getViewport({scale:1});NBS.pages.push({pg,w:v.width,h:v.height,ann:null})}
+   for(let i=0;i<pdf.numPages;i++){const pg=await pdf.getPage(i+1),rot=(((pg.rotate||0)+((d.vrot&&d.vrot[i])||0))%360+360)%360,v=pg.getViewport({scale:1,rotation:rot});NBS.pages.push({pg,rot,w:v.width,h:v.height,ann:null})}
    if(d.pages!=pdf.numPages){d.pages=pdf.numPages;nsSaveLib()}d.opened=Date.now();nsSaveLib();
    $('#nbcol').innerHTML=NBS.pages.map((p,i)=>`<div class="nbp" data-pi="${i}"><canvas class="nbpdf"></canvas><svg class="nbgrid" viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none" aria-hidden="true"><rect width="${p.w}" height="${p.h}" fill="url(#nbgp)"/></svg><canvas class="nbink" data-pi="${i}"></canvas><span class="nbnum">${i+1}</span></div>`).join('');
    NBS.pages.forEach((p,i)=>{p.el=document.querySelector(`.nbp[data-pi="${i}"]`);p.pc=p.el.children[0];p.gd=p.el.children[1];p.ic=p.el.children[2]});
@@ -2680,7 +2681,7 @@ function nbLayout(){if(!NBS||!NBS.pages.length)return;const sc=$('#nbs'),maxW=Ma
   NBS.obs&&NBS.obs.disconnect();NBS.obs=new IntersectionObserver(es=>es.forEach(e=>{const i=+e.target.dataset.pi,p=NBS&&NBS.pages[i];if(!p)return;if(e.isIntersecting)nbRender(i);else nbUnrender(i)}),{root:sc,rootMargin:'120% 0px'});
   NBS.pages.forEach(p=>NBS.obs.observe(p.el))}
 async function nbRender(i){const p=NBS.pages[i],dpr=Math.min(window.devicePixelRatio||1,2),pxW0=Math.round(p.cssW*dpr),maxA=6e6,pxW=Math.max(200,Math.min(pxW0,Math.floor(Math.sqrt(maxA*p.w/p.h)))),s=pxW/p.w;if(p.rs==s)return;p.rs=s;
-  if(p.task){try{p.task.cancel()}catch(e){}}const vp=p.pg.getViewport({scale:s});[p.pc,p.ic].forEach(c=>{c.width=Math.round(vp.width);c.height=Math.round(vp.height)});
+  if(p.task){try{p.task.cancel()}catch(e){}}const vp=p.pg.getViewport({scale:s,rotation:p.rot});[p.pc,p.ic].forEach(c=>{c.width=Math.round(vp.width);c.height=Math.round(vp.height)});
   const x=p.pc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,p.pc.width,p.pc.height);
   if(!p.ann){const d=NBS.doc;p.ann=await nsGetAnn(d.id,i);if(!NBS||NBS.doc!==d)return}nbInk(i);
   p.task=p.pg.render({canvasContext:x,canvas:p.pc,viewport:vp});try{await p.task.promise}catch(e){}p.task=null}
@@ -2697,7 +2698,7 @@ function nbInk(i,live){const p=NBS.pages[i];if(!p||!p.rs)return;const W=p.ic.wid
   if(live.t=='hl'||live.t=='hlr'||live.t=='er'){A=scr('a',W,H);const y=A.getContext('2d');y.drawImage(p.hlC,0,0);y.setTransform(p.rs,0,0,p.rs,0,0);nPaint(y,live);y.setTransform(1,0,0,1,0,0)}
   if(live.t!='hl'&&live.t!='hlr'){B=scr('b',W,H);const y=B.getContext('2d');y.drawImage(p.penC,0,0);y.setTransform(p.rs,0,0,p.rs,0,0);nPaint(y,live);y.setTransform(1,0,0,1,0,0)}
   inkCompose(x,A,B)}
-async function hlSnap(i,s){const p=NBS.pages[i];try{if(!p.tc){const tc=await p.pg.getTextContent(),vt=p.pg.getViewport({scale:1}).transform,M=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+async function hlSnap(i,s){const p=NBS.pages[i];try{if(!p.tc){const tc=await p.pg.getTextContent(),vt=p.pg.getViewport({scale:1,rotation:p.rot}).transform,M=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
    p.tc=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const m=M(vt,t.transform),fh=Math.hypot(m[2],m[3]),w=t.width*Math.hypot(vt[0],vt[1]);return{s:t.str,x:m[4],base:m[5],fh,w,up:Math.abs(m[1])<.01*Math.abs(m[0]||1)}}).filter(t=>t.up&&t.w>0&&t.fh>2)}
   const P=s.p,xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)-s.w/2,y1=Math.max(...ys)+s.w/2;if(x1-x0<4)return s;
   const R=[];p.tc.forEach(t=>{const top=t.base-t.fh*.82,bot=t.base+t.fh*.24,mid=(top+bot)/2;if(mid<y0||mid>y1||t.x+t.w<x0||t.x>x1)return;
@@ -2783,7 +2784,7 @@ function nbRotItem(s,d,W,H){const o=JSON.parse(JSON.stringify(s));
  if(o.t=='tx'){const lines=String(o.text||'').split('\n'),tw=Math.max(...lines.map(l=>l.length))*o.z*.55,th=lines.length*o.z*1.25,c=nbRotPt([o.x+tw/2,o.y+th/2],d,W,H);o.x=Math.round(c[0]-tw/2);o.y=Math.round(c[1]-th/2)}
  if(o.r)o.r=o.r.map(([x,y,w,h])=>{const a=nbRotPt([x,y],d,W,H),b=nbRotPt([x+w,y+h],d,W,H);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])]});
  return o}
-async function nbEditPages(fn,msg){const d=NBS.doc,keepZ=NBS.zoom,cur=NBS.cur;nbWait(msg);try{const L=await pdflib(),b=await nsGetFile(d);let pdoc;
+async function nbEditPages(fn,msg,fallback){const d=NBS.doc,keepZ=NBS.zoom,cur=NBS.cur;nbWait(msg);try{const L=await pdflib(),b=await nsGetFile(d);let pdoc;
   try{pdoc=await L.PDFDocument.load(new Uint8Array(await b.arrayBuffer()),{ignoreEncryption:true,updateMetadata:false})}catch(e){throw new Error('load')}
   const anns=[];for(let i=0;i<NBS.pages.length;i++)anns.push(NBS.pages[i].ann||await nsGetAnn(d.id,i));const res=await fn(L,pdoc,anns);if(!res)throw new Error('cancel');
   let bytes;try{bytes=await pdoc.save({useObjectStreams:false})}catch(e){throw new Error('save')}const blob=new Blob([bytes],{type:'application/pdf'});
@@ -2792,7 +2793,7 @@ async function nbEditPages(fn,msg){const d=NBS.doc,keepZ=NBS.zoom,cur=NBS.cur;nb
   d.pages=n;d.updated=Date.now();nsSaveLib();idel('kv','th:'+d.id);
   if(NS.mode=='cloud'){(async()=>{for(let k=0;k<3;k++){try{const r=await NS.as.upload(blob);if(d.asset&&d.asset!=r.id){try{await NS.as.delete(d.asset)}catch(e){}}d.asset=r.id;d.url=r.url;nsSaveLib();return}catch(e){await new Promise(r=>setTimeout(r,1500*(k+1)))}}nbHint('Saved on this iPad. Syncing to your account will be retried.')})()}
   nbClose();await openDoc(d.id);if(NBS){NBS.zoom=keepZ;nbLayout();const t=NBS.pages[Math.min(res.go??cur,n-1)];t&&($('#nbs').scrollTop=t.el.offsetTop-10);NBS.cur=Math.min(res.go??cur,n-1);nbRefreshBar()}nbWait()}
- catch(e){nbWait();if(e.message=='cancel')return;nbHint(e.message=='big'?`The file would be over ${nbMaxT()}.`:e.message=='load'?"This PDF is locked or damaged, so its pages can't be changed.":e.message=='img'?"Couldn't read that picture. Try a JPEG or PNG.":"Couldn't change the pages. Please try again.")}}
+ catch(e){nbWait();if(e.message=='cancel')return;if(fallback&&e.message!='big'){try{await fallback(e);return}catch(e2){}}nbHint(e.message=='big'?`The file would be over ${nbMaxT()}.`:e.message=='load'?"This PDF is locked or damaged, so its pages can't be changed.":e.message=='img'?"Couldn't read that picture. Try a JPEG or PNG.":"Couldn't change the pages. Please try again.")}}
 async function nbImgPage(file){const bm=await createImageBitmap(file).catch(()=>null);let w,h,src;if(bm){w=bm.width;h=bm.height;src=bm}else{const u=URL.createObjectURL(file);src=await new Promise((r,j)=>{const im=new Image();im.onload=()=>r(im);im.onerror=j;im.src=u}).catch(()=>null);if(!src)throw new Error('img');w=src.naturalWidth;h=src.naturalHeight}
  const sc=Math.min(1,2400/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(src,0,0,cv.width,cv.height);
  const jb=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));if(!jb)throw new Error('img');return{bytes:new Uint8Array(await jb.arrayBuffer()),w:cv.width,h:cv.height}}
@@ -2873,7 +2874,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(A=='addpg'){const i=NBS.cur,k=b.dataset.k;closeSheet();nbEditPages((Lb,doc,anns)=>{const ref=doc.getPage(i);let{width,height}=ref.getSize();const rot=((ref.getRotation().angle%360)+360)%360;if(rot==90||rot==270)[width,height]=[height,width];if(width>1400||height>1400||width<200||height<200){width=595.28;height=841.89}drawPaper(Lb,doc.insertPage(i+1,[width,height]),k);const r=[...anns.slice(0,i+1),[],...anns.slice(i+1)];r.go=i+1;return r},'Adding a page…');return}
   if(A=='rotpg'||A=='rotall'){const dg=+b.dataset.d,i=NBS.cur,all=A=='rotall',dims=NBS.pages.map(p=>[p.w,p.h]);closeSheet();
    nbEditPages((Lb,doc,anns)=>{const n=doc.getPageCount(),r=anns.map(a=>a);for(let k=0;k<n;k++){if(!all&&k!=i)continue;const pg=doc.getPage(k),cur=((pg.getRotation().angle%360)+360)%360;pg.setRotation(Lb.degrees((cur+dg+360)%360));
-     const[W,H]=dims[k]||[0,0];r[k]=(anns[k]||[]).map(s=>nbRotItem(s,dg,W,H))}r.go=i;return r},all?'Rotating all pages…':'Rotating the page…');return}
+     const[W,H]=dims[k]||[0,0];r[k]=(anns[k]||[]).map(s=>nbRotItem(s,dg,W,H))}r.go=i;return r},all?'Rotating all pages…':'Rotating the page…',async()=>{
+     /* PDF can't be rewritten (e.g. locked): turn it on screen instead and remember it */
+     const d=NBS.doc,keepZ=NBS.zoom;d.vrot=d.vrot||{};for(let k=0;k<NBS.pages.length;k++){if(!all&&k!=i)continue;const[W,H]=dims[k],a=NBS.pages[k].ann||await nsGetAnn(d.id,k);nsSaveAnn(d.id,k,(a||[]).map(s=>nbRotItem(s,dg,W,H)));d.vrot[k]=(((d.vrot[k]||0)+dg)%360+360)%360}
+     d.updated=Date.now();nsSaveLib();nbClose();await openDoc(d.id);if(NBS){NBS.zoom=keepZ;nbLayout();const t=NBS.pages[i];t&&($('#nbs').scrollTop=t.el.offsetTop-10);NBS.cur=i;nbRefreshBar()}
+     nbHint("This PDF is locked, so it's turned on screen here. Your writing turned with it.")});return}
   if(A=='delpg'){const i=NBS.cur;if(NBS.pages.length<2){nbHint('A document needs at least one page.');return}closeSheet();confirmSheet(`Delete page ${i+1} and its writing?`,()=>nbEditPages((Lb,doc,anns)=>{doc.removePage(i);const r=anns.filter((_,k)=>k!=i);r.go=Math.max(0,i-1);return r},'Deleting the page…'));return}
 });
 addEventListener('resize',()=>{if(NBS){clearTimeout(nbLayout.t);nbLayout.t=setTimeout(nbLayout,150)}});
