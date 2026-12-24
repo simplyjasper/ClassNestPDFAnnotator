@@ -1104,6 +1104,9 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 /* shape style switch */
 .nbshf{display:inline-flex;margin-left:4px;padding-left:4px;border-left:1px solid #d9dde8;gap:2px}
 .nbshf button[aria-pressed=true]{background:#eef0ff!important;color:#4338ca!important}
+
+/* white pen swatch needs an edge */
+.bcols button.wh{border:2px solid #cbd5e1!important;box-shadow:inset 0 0 0 1px #e2e8f0}
 </style>
 </head>
 <body>
@@ -2597,7 +2600,7 @@ async function exportDoc(d,msgEl,sel){const say=t=>{msgEl&&(msgEl.textContent=t)
   await saveOut(fn,blob,'application/pdf');say('Saved '+fn)}
  catch(e){say(e.message=='nodl'?"Downloading isn't available here.":"Couldn't export this PDF.")}}
 /* --- editor --- */
-const NPEN=['#1c2522','#2563eb','#e5533d','#2fa36b','#9b6bd9','#f08c00'],NHL=['#fff04a','#7fd6ff','#9df27c','#ff9cc8','#d2b6ff','#ffbf66'],NW={pen:[1,2,3.6],hl:[7,12,18],er:[7,14,28],tx:[11,16,24]};
+const NPEN=['#1c2522','#2563eb','#e5533d','#2fa36b','#9b6bd9','#f08c00','#facc15','#ffffff'],PORD=[1,2,3,6,5,0,7],PNAME={0:'Black',1:'Blue',2:'Red',3:'Green',4:'Purple',5:'Orange',6:'Yellow',7:'White'},HNAME=['Yellow','Blue','Green','Pink','Lavender','Orange'],NHL=['#fff04a','#7fd6ff','#9df27c','#ff9cc8','#d2b6ff','#ffbf66'],NW={pen:[1,2,3.6],hl:[7,12,18],er:[7,14,28],tx:[11,16,24]};
 const pencilOnly=()=>S.nbPencil===true||(S.nbPencil!==false&&nPen);
 const G=()=>NBS.doc.grid||(NBS.doc.grid={s:20,a:0,x:0,y:0});
 function snapPt(q){const g=G(),r=g.a*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=q[0]-g.x,dy=q[1]-g.y,u=Math.round((dx*c+dy*s)/g.s),v=Math.round((-dx*s+dy*c)/g.s);q[0]=g.x+(u*c-v*s)*g.s;q[1]=g.y+(u*s+v*c)*g.s;return q}
@@ -2661,7 +2664,7 @@ function nbBar(){const pal=nTool=='hl'||nTool=='fill'?NHL:NPEN,SH=['line','rect'
    <span class="seg"><button data-n="undo" aria-label="Undo" ${nUndo.length?'':'disabled'}>${NI('<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>')}</button><button data-n="redo" aria-label="Redo" ${nRedo.length?'':'disabled'}>${NI('<path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/>')}</button></span>
    <button data-n="more" aria-label="More options" class="nbmore">⋯</button><button data-n="top" class="nbmore" aria-label="Hide toolbar" title="Hide toolbar">︽</button></div>
   <div class="nbr2"><span class="seg nbtools" role="group" aria-label="Tool">${T.map(([k,n,d,sh])=>`<button data-nt="${k}" aria-pressed="${sh?isSh:nTool==k}" aria-label="${n}" title="${n}">${NI(d)}${sh?'<i class="nbcaret"></i>':''}</button>`).join('')}</span>
-   ${nTool=="er"||nTool=="hand"?'':`<span class="bcols" role="group" aria-label="Colour">${pal.map((c,i)=>`<button data-nc="${i}" aria-pressed="${nCol==i}" aria-label="Colour ${i+1}" style="--c:${c}"></button>`).join('')}</span>`}
+   ${nTool=="er"||nTool=="hand"?'':`<span class="bcols" role="group" aria-label="Colour">${(pal===NHL?NHL.map((_,i)=>i):PORD).map(i=>`<button data-nc="${i}" class="${pal[i]=='#ffffff'?'wh':''}" aria-pressed="${nCol==i}" aria-label="${pal===NHL?HNAME[i]:PNAME[i]}" title="${pal===NHL?HNAME[i]:PNAME[i]}" style="--c:${pal[i]}"></button>`).join('')}</span>`}
    ${nTool=="hand"||nTool=="fill"?'':`<label class="nsz" title="Size"><i id="nbSzDot" style="--d:${Math.max(3,Math.min(22,szW(nTool)*(nTool=="hl"?.8:nTool=="er"?.5:nTool=="tx"?.6:2.4)))}px"></i><input type="range" id="nbSz" min="1" max="15" step="1" value="${szVal(nTool)}" aria-label="Size, 1 to 15"><b id="nbSzN">${szVal(nTool)}</b></label>`}
    ${opts?`<span class="nbopts">${opts}</span>`:''}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-n=shout],[data-n=shfill]');if(!b||!NBS)return;e.stopPropagation();S.nbShFill=b.dataset.n=='shfill';save();if(!['rect','oval','tri'].includes(nTool))nTool=S.nbShape&&S.nbShape!='line'?S.nbShape:'rect';nbRefreshBar();nbHint(S.nbShFill?'Shapes will be filled with the colour.':'Shapes will have a border only.')},true);
@@ -2909,8 +2912,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(d.nsort){nbSort=d.nsort;render();return}
   if(d.nstar){const x=NS.lib.docs.find(y=>y.id==d.nstar);if(x){x.star=!x.star;nsSaveLib();render()}return}
   if(d.nmenu){nbDocMenu(d.nmenu);return}
-  if(d.nt){if(['line','rect','oval','tri'].includes(d.nt))S.nbShape=d.nt;nTool=d.nt;if(nTool=='hl'&&nCol>=NHL.length)nCol=0;nbRefreshBar();$('#nbs')&&$('#nbs').classList.toggle('fdraw',!pencilOnly()&&nTool!='hand');if(nTool=='hand')nbHint('Hand tool: drag to scroll. Pick a pen to write again.');return}
-  if(d.nc){nCol=+d.nc;if(nTool=='er'||nTool=='hand')nTool='pen';if(nTool=='hl'&&nCol>=NHL.length)nCol=0;nbRefreshBar();return}
+  if(d.nt){if(['line','rect','oval','tri'].includes(d.nt))S.nbShape=d.nt;nTool=d.nt;if((nTool=='hl'||nTool=='fill')&&nCol>=NHL.length)nCol=1;if(!(nTool=='hl'||nTool=='fill')&&!PORD.includes(nCol))nCol=1;nbRefreshBar();$('#nbs')&&$('#nbs').classList.toggle('fdraw',!pencilOnly()&&nTool!='hand');if(nTool=='hand')nbHint('Hand tool: drag to scroll. Pick a pen to write again.');return}
+  if(d.nc){nCol=+d.nc;if(nTool=='er'||nTool=='hand')nTool='pen';if((nTool=='hl'||nTool=='fill')&&nCol>=NHL.length)nCol=1;if(!(nTool=='hl'||nTool=='fill')&&!PORD.includes(nCol))nCol=1;nbRefreshBar();return}
   const A=d.n;if(!A)return;const L=NS.lib;
   if(A=='exall'||A=='exnone'||A=='excur'||A=='exink'){expSel=new Set(A=='exall'?[...Array(expDoc.pages).keys()]:A=='excur'?[+b.dataset.c]:A=='exink'?expInk:[]);exSync();if(A=='exink'&&!expInk.length){const m=$('#ndMsg');m&&(m.textContent='No pages have writing yet.')}return}
   if(A=='exgo'){const r=$('#exRange');if(r&&r.value.trim()){const s=parseRange(r.value,expDoc.pages);if(!s.length){$('#ndMsg').textContent='Type pages like 1-3, 5';return}expSel=new Set(s);exSync()}b.disabled=true;await exportDoc(expDoc,$('#ndMsg'),[...expSel].sort((x,y)=>x-y));b.disabled=false;return}
