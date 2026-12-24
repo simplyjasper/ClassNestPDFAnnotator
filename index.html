@@ -1095,6 +1095,11 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 #vrail .nfold.vrfold>button:hover{background:#f5f6fb!important}
 #vrail .nfold.vrfold>button[data-n=newfold]{color:#4f46e5!important}
 #vrail .nfold.vrfold .nfact{display:flex;gap:4px;margin-top:2px}#vrail .nfold.vrfold .nfact button{flex:1;min-height:28px!important;font-size:12px!important}
+
+/* page canvases never use CSS blending (Safari) */
+.nbink,.nbp canvas.nbink{mix-blend-mode:normal!important}
+.nbp canvas.nbhlc{mix-blend-mode:normal!important;pointer-events:none}
+.nbshp .bl{padding:0 4px 0 8px;font-size:12px;font-weight:600;opacity:.75;align-self:center}
 </style>
 </head>
 <body>
@@ -2675,7 +2680,7 @@ async function openDoc(id){await nsInit();const d=NS.lib.docs.find(x=>x.id==id);
    for(let i=0;i<pdf.numPages;i++){const pg=await pdf.getPage(i+1),rot=(((pg.rotate||0)+((d.vrot&&d.vrot[i])||0))%360+360)%360,v=pg.getViewport({scale:1,rotation:rot});NBS.pages.push({pg,rot,w:v.width,h:v.height,ann:null})}
    if(d.pages!=pdf.numPages){d.pages=pdf.numPages;nsSaveLib()}d.opened=Date.now();nsSaveLib();
    $('#nbcol').innerHTML=NBS.pages.map((p,i)=>`<div class="nbp" data-pi="${i}"><canvas class="nbpdf"></canvas><canvas class="nbhlc"></canvas><svg class="nbgrid" viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none" aria-hidden="true"><rect width="${p.w}" height="${p.h}" fill="url(#nbgp)"/></svg><canvas class="nbink" data-pi="${i}"></canvas><span class="nbnum">${i+1}</span></div>`).join('');
-   NBS.pages.forEach((p,i)=>{p.el=document.querySelector(`.nbp[data-pi="${i}"]`);p.pc=p.el.children[0];p.hc=p.el.children[1];p.gd=p.el.children[2];p.ic=p.el.children[3];p.ic._hc=p.hc});
+   NBS.pages.forEach((p,i)=>{p.el=document.querySelector(`.nbp[data-pi="${i}"]`);p.pc=p.el.children[0];p.hc=p.el.children[1];p.gd=p.el.children[2];p.ic=p.el.children[3];p.ic._hc=p.hc;p.ic._pc=p.pc});
    nbLayout();nbBindPointers();nbHint();nbRefreshBar()}
   catch(e){const c=$('#nbcol'),msg=String(e&&(e.name+': '+e.message)||e).slice(0,300);
    c&&(c.innerHTML=`<div class="empty" style="color:#cfe0d8"><h2>Couldn't open this file</h2><p>${navigator.onLine===false?'You seem to be offline.':/password/i.test(msg)?'It is password-protected.':e&&e.name=='FileMissing'?'The saved copy of this PDF was lost. Please import it again; your folders are unchanged.':'Please try again. If it keeps happening, reload the app.'}</p>
@@ -2736,13 +2741,13 @@ async function nbRender(i){const p=NBS.pages[i],dpr=Math.min(window.devicePixelR
   if(p.task){try{p.task.cancel()}catch(e){}}const vp=p.pg.getViewport({scale:s,rotation:p.rot});[p.pc,p.hc,p.ic].forEach(c=>{c.width=Math.round(vp.width);c.height=Math.round(vp.height)});
   const x=p.pc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,p.pc.width,p.pc.height);
   if(!p.ann){const d=NBS.doc;p.ann=await nsGetAnn(d.id,i);if(!NBS||NBS.doc!==d)return}nbInk(i);
-  p.task=p.pg.render({canvasContext:x,canvas:p.pc,viewport:vp});try{await p.task.promise}catch(e){}p.task=null}
-function nbUnrender(i){const p=NBS.pages[i];if(!p.rs)return;if(p.task){try{p.task.cancel()}catch(e){}p.task=null}p.rs=0;[p.pc,p.ic].forEach(c=>{c.width=0;c.height=0})}
+  p.task=p.pg.render({canvasContext:x,canvas:p.pc,viewport:vp});let ok=true;try{await p.task.promise}catch(e){ok=false}p.task=null;if(ok&&NBS&&NBS.pages[i]===p&&p.rs==s)nbInk(i)}
+function nbUnrender(i){const p=NBS.pages[i];if(!p.rs)return;if(p.task){try{p.task.cancel()}catch(e){}p.task=null}p.rs=0;[p.pc,p.hc,p.ic].forEach(c=>{if(c){c.width=0;c.height=0}})}
 /* ink = highlighter layer (one flat layer at 40%) + pen layer; overlapping highlights never darken */
 function scr(n,W,H){const c=scr[n]||(scr[n]=document.createElement('canvas'));if(c.width!=W||c.height!=H){c.width=W;c.height=H}else c.getContext('2d').clearRect(0,0,W,H);return c}
 function inkLayers(strokes,W,H,s,hlC,penC){const a=hlC.getContext('2d'),b=penC.getContext('2d');a.setTransform(s,0,0,s,0,0);b.setTransform(s,0,0,s,0,0);
   strokes.forEach(t=>{const H=t.t=='hl'||t.t=='hlr'||t.t=='fl';if(H||t.t=='er')nPaint(a,t);if(!H)nPaint(b,t)});a.setTransform(1,0,0,1,0,0);b.setTransform(1,0,0,1,0,0)}
-function inkCompose(x,hlC,penC){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.globalAlpha=1;const hc=x.canvas._hc;if(hc&&hc.width){const y=hc.getContext('2d');y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,hc.width,hc.height);y.drawImage(hlC,0,0)}else x.drawImage(hlC,0,0);x.drawImage(penC,0,0)}
+function inkCompose(x,hlC,penC){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.globalAlpha=1;const hc=x.canvas._hc,pc=x.canvas._pc;if(hc&&hc.width&&pc&&pc.width){const y=hc.getContext('2d');y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='source-over';y.clearRect(0,0,hc.width,hc.height);y.drawImage(pc,0,0);y.globalCompositeOperation='multiply';y.drawImage(hlC,0,0);y.globalCompositeOperation='source-over'}else x.drawImage(hlC,0,0);x.drawImage(penC,0,0)}
 function nbInk(i,live){const p=NBS.pages[i];if(!p||!p.rs)return;const W=p.ic.width,H=p.ic.height,x=p.ic.getContext('2d');if(!W)return;
   if(!live){const a=scr('a',W,H),b=scr('b',W,H);inkLayers(p.ann||[],W,H,p.rs,a,b);inkCompose(x,a,b);return}
   if(!p.hlC){p.hlC=document.createElement('canvas');p.penC=document.createElement('canvas');[p.hlC,p.penC].forEach(c=>{c.width=W;c.height=H});inkLayers(p.ann||[],W,H,p.rs,p.hlC,p.penC)}
