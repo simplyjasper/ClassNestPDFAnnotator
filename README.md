@@ -6,4 +6,4 @@ Open the app: https://simplyjasper.github.io/ClassNestPDFAnnotator/
 
 Notes are saved in your browser on the device you use. Use **Backup** in the app to keep a safety copy.
 
-© 2026 Jasper Ang
+© 2027 Jasper Ang
