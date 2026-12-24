@@ -1116,6 +1116,34 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 #vrail .nsrt{display:flex;flex-direction:column;gap:4px}
 #vrail .nsrt #nbQ{flex:none!important;height:36px!important;min-height:36px!important;max-width:none!important;width:100%!important}
 #vrail .nsrt .seg{display:flex!important;flex-direction:row!important;gap:2px}#vrail .nsrt .seg button{flex:1 1 0!important}
+
+/* ===== left panel: clean menu list, one option per row (light theme) ===== */
+#vrail .vrbody{gap:2px!important;padding:6px 8px 10px!important}
+#vrail .seg,#vrail .vrpair{display:flex!important;flex-direction:column!important;gap:2px!important;background:transparent!important;padding:0!important;box-shadow:none!important;border:0!important}
+#vrail .hasric{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;min-height:34px!important;padding:3px 10px 3px 4px!important;border-radius:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#1e293b!important;font-size:13px!important;font-weight:600!important;text-align:left;position:relative}
+#vrail .hasric:hover{background:#f4f5fa!important}
+#vrail .hasric>svg{width:26px!important;height:26px!important;padding:5px;box-sizing:border-box;flex:none;border-radius:8px;background:#f1f3f9;color:#4f46e5}
+#vrail .hasric[aria-pressed=true]{background:#eef0ff!important;color:#4338ca!important}
+#vrail .hasric[aria-pressed=true]>svg{background:#4f46e5;color:#fff}
+#vrail .hasric[aria-pressed=true]:after{content:'';position:absolute;right:10px;top:50%;width:5px;height:9px;border:solid #4f46e5;border-width:0 2.2px 2.2px 0;transform:translateY(-62%) rotate(45deg)}
+#vrail .hasric.pri,#vrail .pri.hasric{background:linear-gradient(135deg,#4f46e5,#7c3aed)!important;color:#fff!important;box-shadow:0 3px 10px rgba(79,70,229,.28)!important;margin:4px 0 2px}
+#vrail .pri.hasric>svg{background:rgba(255,255,255,.22);color:#fff}
+#vrail .pri.hasric:after{display:none}
+#vrail .vrfoldh{display:flex!important;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;margin:10px 2px 3px!important;padding:2px 2px 4px!important;border-bottom:1px solid #eceef4;font-size:10.5px!important;letter-spacing:.07em!important;text-transform:uppercase;font-weight:800!important;color:#64748b!important}
+#vrail .vrfoldh:after{content:'';width:6px;height:6px;border:solid #64748b;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px 0;transition:transform .15s}
+#vrail .vrfoldh.shut:after{transform:rotate(-45deg);margin-bottom:0}
+#vrail .vrfoldh:first-child{margin-top:2px!important}
+#vrail .vrgrp{display:flex;flex-direction:column;gap:2px}
+#vrail .vrgrp[hidden]{display:none!important}
+#vrail .vrlab.vradd{display:flex!important}
+#vrail .hasric>svg.nic{width:26px!important;height:26px!important;padding:5px;box-sizing:border-box;border-radius:8px;background:#f1f3f9;color:#4f46e5}
+#vrail .pri.hasric>svg.nic{background:rgba(255,255,255,.22);color:#fff}
+#vrail .nfold.vrfold>button{background:transparent!important;border:0!important;box-shadow:none!important;min-height:32px!important;padding:3px 10px!important;border-radius:10px!important}
+#vrail .nfold.vrfold>button:hover{background:#f4f5fa!important}
+#vrail .nfold.vrfold>button[aria-pressed=true]{background:#eef0ff!important;color:#4338ca!important}
+#vrail .nfold.vrfold>button i{width:10px!important;height:10px!important;margin:0 6px 0 3px}
+#vrail .nsrt .seg{flex-direction:column!important}
+#vrail .nsrt #nbQ{margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -1893,6 +1921,43 @@ function railFit(){const b=document.querySelector('#vrail .vrbody');if(!b||!b.of
  const rail=b.parentElement,hd=rail.querySelector('.vrhead'),max=(parseFloat(getComputedStyle(rail).maxHeight)||innerHeight)-(hd?hd.offsetHeight:0)-4;
  const need=b.scrollHeight;if(need>max+1){const z=Math.max(.62,max/need);b.style.zoom=z;if(max/need>=.62)b.classList.add('fitz')}}
 addEventListener('resize',()=>setTimeout(railFit,50));
+/* ---- left panel: icons, short labels, compact groups ---- */
+const RIC={hash:'<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0111 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A4.5 4.5 0 0121 18.5"/>',rows:'<rect x="4" y="4" width="16" height="4" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="4" y="16" width="16" height="4" rx="1"/>',
+ az:'<path d="M4 18l3.5-11L11 18M5.2 14.5h4.6M17 5v14M14 16l3 3 3-3"/>',check:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 5-5"/>',gift:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11M12 9c-1.5-4-6-4-5-1 .5 1.5 3 1 5 1zm0 0c1.5-4 6-4 5-1-.5 1.5-3 1-5 1z"/>',star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+ full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',board:'<rect x="3" y="4" width="18" height="11" rx="1.5"/><path d="M8 20l4-5 4 5"/>',
+ shuffle:'<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',mix:'<circle cx="8" cy="12" r="4.5"/><circle cx="16" cy="12" r="4.5"/>',same:'<path d="M5 9h14M5 15h14"/>',gaps:'<path d="M4 12h6M14 12h6M7 9l3 3-3 3M17 9l-3 3 3 3"/>',unseat:'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0113 0M16 11h5"/>',
+ alt:'<circle cx="6" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="12" r="2.6"/>',scale:'<path d="M12 4v16M6 20h12M5 8h14M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/>',tall:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',tag:'<path d="M3 12V4h8l10 10-8 7z"/><circle cx="7.5" cy="8" r="1.3"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',screen:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+ open:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',arch:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/>',book:'<path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5"/>',clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+ ticket:'<path d="M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/>',wheel:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/>',
+ hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>',watch:'<circle cx="12" cy="13" r="7.5"/><path d="M12 13V9.5M10 2.5h4M12 2.5v3M18.5 6.5l1.5-1.5"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
+ chart:'<path d="M4 20V4M4 20h16"/><rect x="7" y="11" width="3" height="6" rx=".8"/><rect x="12" y="7" width="3" height="10" rx=".8"/><rect x="17" y="13" width="3" height="4" rx=".8"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0115 0"/>',table:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/>',down:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',inf:'<path d="M7.5 9a3 3 0 100 6c2.5 0 6.5-6 9-6a3 3 0 110 6c-2.5 0-6.5-6-9-6z"/>'};
+const RMAP=[
+ ['[data-lsort=no]','hash','Register No.'],['[data-lsort=cls]','users','Class'],['[data-lsort=row]','rows','Row'],['[data-lsort=name]','az','Name A–Z'],
+ ['[data-act=selAll]','check',t=>/Clear/.test(t)?'Clear':'Select all present'],['[data-act=giveAll]','gift','Card for everyone'],['[data-act=classPts]','star','Class points'],
+ ['[data-act=fsOpen]','full','Full screen'],['[data-smode=arrange]','move','Arrange'],['[data-smode=award]','star','Award'],['[data-sview=student]','eye','Students’ view'],['[data-sview=teacher]','board','Teacher’s view'],
+ ['[data-sarr=random]','shuffle','Shuffle seats'],['[data-sarr=mix]','mix','Mixed groups'],['[data-sarr=similar]','same','Similar groups'],['[data-sarr=az]','az','A–Z by name'],['[data-sarr=compact]','gaps','Fill gaps'],['[data-sarr=unseat]','unseat','Unseat all'],
+ ['[data-sarr=alt]','alt','Boy–girl'],['[data-sarr=gbal]','scale','Balanced'],['[data-sarr=gsame]','same','Same gender'],['[data-act=tallPick]','tall','Mark tall'],['[data-act=colNames]','tag','Name rows'],
+ ['[data-hwmode=today]','sun','Today'],['[data-hwmode=week]','cal','This week'],['[data-act=hwBoard]','screen','Show to class'],['[data-act=hwAdd]','plus','Add homework'],
+ ['[data-ckv=one]','list','One list'],['[data-ckv=all]','grid','Overview'],['[data-act=ckNew]','plus','New checklist'],['[data-ckshow=open]','open','Open'],['[data-ckshow=arch]','arch','Archived'],['[data-ckg=subj]','book','By subject'],['[data-ckg=date]','clock','By due date'],
+ ['[data-tool=draw]','ticket','Lucky draw'],['[data-tool=wheel]','wheel','Wheel picker'],['[data-tool=match]','dice','Random matchup'],['[data-tool=timer]','hour','Timer'],['[data-tool=watch]','watch','Stopwatch'],['[data-tool=noise]','mic','Noise meter'],
+ ['[data-rep=ana]','chart','Overview'],['[data-rep=stu]','user','Students'],['[data-rep=hw]','book','Homework'],['[data-rep=seat]','table','Points table'],['[data-rep=exp]','down','Export'],
+ ['[data-per=today]','sun','Today'],['[data-per=week]','cal','This week'],['[data-per=month]','cal','This month'],['[data-per=all]','inf','All time'],['[data-n=nselmode]','check',null],['[data-n=newnb]','plus',null],['label.nbimp.pri','down',null],['[data-n=nbbk]','down',null],['label.nbimp:not(.pri)','down',null],['[data-nsort=recent]','clock','Recent'],['[data-nsort=name]','az','A–Z']];
+const RCHK=[['#cGoalBar','Golden eggs bar'],['#cRowBar','Row points'],['#cFame','Hall of fame'],['#sTall','Seat at the back'],['#sTallTag','Show “Tall” tag'],['#noRepeat','No repeats'],['#wRemove','Remove when picked'],['#mBal','Mix boys & girls']];
+function railIcons(body){RMAP.forEach(([sel,ic,lab])=>body.querySelectorAll(sel).forEach(el=>{if(el.querySelector('.ric'))return;const tn=[...el.childNodes].find(n=>n.nodeType==3&&n.textContent.trim());const L=typeof lab=='function'?lab(el.textContent):lab;if(tn&&L)tn.textContent=L;if(el.querySelector('svg')){el.classList.add('hasric');return}el.insertAdjacentHTML('afterbegin',`<svg class="ric" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RIC[ic]||''}</svg>`);el.classList.add('hasric')}));
+ RCHK.forEach(([sel,lab])=>{const i=body.querySelector(sel);if(!i)return;const l=i.closest('label');if(!l)return;const sp=l.querySelector('span');if(sp){sp.textContent=lab;return}const tn=[...l.childNodes].reverse().find(n=>n.nodeType==3&&n.textContent.trim());if(tn)tn.textContent=' '+lab});
+ /* pair up loose buttons that belong together */
+ const pair=(a,b)=>{const x=body.querySelector(a),y=body.querySelector(b);if(!x||!y||x.parentElement.classList.contains('vrpair'))return;const w=document.createElement('div');w.className='vrpair';x.before(w);w.append(x,y)};
+ 
+ const sv=body.querySelector('[data-sview=student]');if(sv&&!body.querySelector('.vrviewlab')){const g=sv.closest('.seg')||sv.parentElement;g.insertAdjacentHTML('beforebegin','<div class="vrlab vrviewlab">View</div>')}
+ /* headings for groups that have none */
+ [['[data-rep=ana]','Report'],['[data-per=today]','Time period'],['[data-hwmode=today]','Show'],['[data-act=hwBoard]','Homework'],['[data-ckv=one]','View'],['[data-tool=draw]','Choose a tool']].forEach(([sel,t])=>{const el=body.querySelector(sel);if(!el)return;let g=el.closest('.seg')||el;if(g.parentElement&&g.parentElement.classList.contains('tools'))g=g.parentElement.parentElement;const pv=g.previousElementSibling;if(pv&&pv.matches('.vrsec,.vrlab,h4,h5'))return;g.insertAdjacentHTML('beforebegin',`<div class="vrlab vradd">${t}</div>`)});
+ /* tap a heading to fold its section away (remembered per page) */
+ S.railColl=S.railColl||{};if(!S.railCollV){S.railCollV=1;S.railColl['Seats:By gender']=1;S.railColl['Seats:Tall students']=1}const pageKey=(rail=>rail&&rail.querySelector('.vrt')?rail.querySelector('.vrt').textContent.trim().split(/\s/)[0]:'')(body.closest('#vrail'));
+ body.querySelectorAll('.vrsec,.vrlab,.sesec>h4,.sesec>h5,.ckside>h4').forEach(hd=>{if(hd.dataset.fold||!hd.textContent.trim()||hd.closest('.vrfold'))return;const items=[];let n=hd.nextElementSibling;while(n&&!n.matches('.vrsec,.vrlab,h4,h5,details')){items.push(n);n=n.nextElementSibling}if(!items.length)return;
+  const key=pageKey+':'+hd.textContent.trim();hd.dataset.fold=key;hd.classList.add('vrfoldh');hd.setAttribute('role','button');hd.tabIndex=0;const g=document.createElement('div');g.className='vrgrp';hd.after(g);items.forEach(x=>g.appendChild(x));const shut=!!S.railColl[key];hd.classList.toggle('shut',shut);g.hidden=shut})}
+document.addEventListener('click',e=>{const hd=e.target.closest&&e.target.closest('#vrail [data-fold]');if(!hd)return;e.stopPropagation();const k=hd.dataset.fold;S.railColl=S.railColl||{};S.railColl[k]?delete S.railColl[k]:S.railColl[k]=1;save();const g=hd.nextElementSibling;hd.classList.toggle('shut',!!S.railColl[k]);if(g&&g.classList.contains('vrgrp'))g.hidden=!!S.railColl[k];requestAnimationFrame(railFit)},true);
 function vheadDecorate(){const v=$('#view');let rail=$('#vrail');const el=v&&v.firstElementChild;
  const ok=el&&((el.classList.contains('row')&&el.querySelector(':scope>h2'))||el.classList.contains('tools'));
  if(!ok||!railW){rail&&(rail.hidden=true);document.body.classList.remove('hasrail');
@@ -1905,7 +1970,7 @@ function vheadDecorate(){const v=$('#view');let rail=$('#vrail');const el=v&&v.f
  else{const h2=el.querySelector(':scope>h2');tt.innerHTML=h2.innerHTML;[...el.children].forEach(c=>{if(c!==h2&&!c.classList.contains('vhtg'))body.appendChild(c)})}
  const nf=v.querySelector('.nlay>.nfold');if(nf){nf.classList.add('vrfold');body.insertAdjacentHTML('afterbegin','<div class="vrsec">Notes</div>');body.prepend(nf);body.insertAdjacentHTML('afterbegin','<div class="vrsec">Folders</div>');v.querySelector('.nlay').classList.add('merged');const ns=body.querySelector('.nsrt');if(ns){body.insertAdjacentHTML('beforeend','<div class="vrsec">Search and sort</div>');body.appendChild(ns)}}
  const side=v.querySelector('.selay>.seside, .cklay>.ckside');if(side){body.insertAdjacentHTML('beforeend',`<div class="vrsec">${side.classList.contains('ckside')?'Checklists':'Seating'}</div>`);const box=document.createElement('div');box.className='vrmerge '+side.className;[...side.children].forEach(c=>box.appendChild(c));body.appendChild(box);side.parentElement.classList.add('merged');side.remove()}
- el.remove();const tg=rail.querySelector('.vrtg');rail.classList.toggle('collapsed',!!S.subHide);document.body.classList.toggle('hasrail',!S.subHide);document.body.classList.toggle('railmin',!!S.subHide);
+ railIcons(body);el.remove();const tg=rail.querySelector('.vrtg');rail.classList.toggle('collapsed',!!S.subHide);document.body.classList.toggle('hasrail',!S.subHide);document.body.classList.toggle('railmin',!!S.subHide);
  tg.innerHTML=S.subHide?chev('M9 6l6 6-6 6')+'<span>Options</span>':chev('M15 6l-6 6 6 6');tg.setAttribute('aria-label',S.subHide?'Show options':'Hide options');tg.title=S.subHide?'Show options':'Hide options';if(v.querySelector('.room'))requestAnimationFrame(()=>fitFloor())}
 addEventListener('resize',()=>{const w=innerWidth>=RAIL_MIN;if(w!==railW){railW=w;render()}});
 function render(){migCls();document.body.dataset.nf=S.nameFont||'baloo';queueMicrotask(()=>{vheadDecorate();requestAnimationFrame(railFit)});renderClassSel();renderEgg();renderTabs();
