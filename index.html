@@ -1070,6 +1070,14 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
  .nbbar .bcols button{width:25px!important;height:25px!important}
 }
 @media (min-width:1000px) and (max-width:1180px){.nbr1>.nbtitle{display:none!important}.nbbar .nbtools button{padding:0 5px!important}.nbbar .nsz input[type=range]{width:70px!important}}
+
+/* All notes grouped by folder */
+.ngrp{margin:0 0 18px}.ngrp.shut{margin-bottom:8px}
+.ngh{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:0 0 6px;border-bottom:1px solid var(--line,#e4e7ef)}
+.ngt{display:flex!important;align-items:center;gap:8px;background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 6px!important;min-height:34px!important;color:inherit!important;flex:1;text-align:left;border-radius:10px!important}
+.ngt:hover{background:#f1f3f9!important}.ngt i{width:12px;height:12px;border-radius:4px;flex:none}.ngt b{font-size:16px;font-weight:700}.ngt small{color:var(--mute,#64748b);font-weight:600;font-size:12.5px}
+.ngc{width:14px;color:var(--mute,#64748b);font-size:13px}
+.ngo{min-height:30px!important;padding:0 10px!important;font-size:12.5px!important;color:#4f46e5!important}
 </style>
 </head>
 <body>
@@ -2497,6 +2505,11 @@ async function makeThumb(pdf){const pg=await pdf.getPage(1),v1=pg.getViewport({s
 /* --- library UI --- */
 let nbF='all',nbSort='recent',nbQ='',nbBusy='',nbSel=null;
 const fName=id=>{const f=(NS.lib.folders||[]).find(x=>x.id==id);return f?f.name:'General'};
+const nbCard=(d,grp)=>`<div class="ncard"><button class="nthumb${nbSel&&nbSel.has(d.id)?' sel':''}" ${nbSel?`data-nsel="${d.id}" aria-pressed="${nbSel.has(d.id)}" aria-label="Select ${esc(d.name)}"`:`data-nopen="${d.id}" aria-label="Open ${esc(d.name)}"`}>${nbSel?'<span class="nchk" aria-hidden="true">✓</span>':''}<img data-th="${d.id}" alt=""><span class="npages">${d.pages} page${d.pages==1?'':'s'}</span></button>
+    <div class="nmeta"><button class="ghost nstar ${d.star?'on':''}" data-nstar="${d.id}" aria-label="${d.star?'Unstar':'Star'}">★</button><div><b>${esc(d.name)}</b><small>${!grp&&(nbF=='all'||nbF=='recent'||nbF=='star')?esc(fName(d.folder))+' · ':''}${esc(dt(d.updated||d.created))}</small></div><button class="ghost nmore" data-nmenu="${d.id}" aria-label="More options">⋯</button></div></div>`;
+function nbGroups(docs,L){S.nbColl=S.nbColl||{};const known=new Set(L.folders.map(f=>f.id)),G=L.folders.map(f=>({f,d:docs.filter(x=>x.folder==f.id||(f.id=='gen'&&!known.has(x.folder)))})).filter(g=>g.d.length);
+ return G.map(({f,d})=>{const shut=!!S.nbColl[f.id];return `<section class="ngrp${shut?' shut':''}"><div class="ngh"><button class="ngt" data-ncoll="${f.id}" aria-expanded="${!shut}"><span class="ngc">${shut?'▸':'▾'}</span><i style="background:${scol(f.name)}"></i><b>${esc(f.name)}</b><small>${d.length} note${d.length==1?'':'s'}</small></button><button class="ghost ngo" data-nf="${f.id}">Open folder ›</button></div>${shut?'':`<div class="ngrid${nbSel?' selmode':''}">${d.map(x=>nbCard(x,1)).join('')}</div>`}</section>`}).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ncoll]');if(!b)return;e.stopPropagation();S.nbColl=S.nbColl||{};const k=b.dataset.ncoll;S.nbColl[k]?delete S.nbColl[k]:S.nbColl[k]=1;save();render()},true);
 function viewNotes(){if(!NS.lib){nsInit().then(()=>{if(tab=='nt')render()});return `<div class="empty">Opening your notes…</div>`}
   const L=NS.lib,D=L.docs,q=nbQ.trim().toLowerCase();
   let docs=D.filter(d=>(nbF=='all'||nbF=='recent'||(nbF=='star'?d.star:d.folder==nbF))&&(!q||d.name.toLowerCase().includes(q)));
@@ -2508,8 +2521,7 @@ function viewNotes(){if(!NS.lib){nsInit().then(()=>{if(tab=='nt')render()});retu
   <p class="note" id="ntMsg" aria-live="polite">${nbBusy?esc(nbBusy):`Imports go into <b>${esc(cur?cur.name:'General')}</b>. PDFs and photos of worksheets work.`}</p>
   <div class="nlay"><nav class="nfold" aria-label="Folders">${folders.map(([id,n,c])=>`<button data-nf="${id}" aria-pressed="${nbF==id}">${['all','recent','star'].includes(id)?'':`<i style="background:${scol(n)}"></i>`}<span>${esc(n)}</span><small>${c}</small></button>`).join('')}<button data-n="newfold" class="ghost">+ Folder</button>
    ${cur&&cur.id!='gen'?`<div class="nfact"><button class="ghost" data-n="renfold">Rename</button><button class="ghost" data-n="delfold" style="color:var(--tom)">Delete</button></div>`:''}</nav>
-  <div>${nbSel?`<div class="nselbar" role="toolbar" aria-label="Selected notes"><b>${nbSel.size} selected</b><button data-n="nselall" data-ids="${docs.map(d=>d.id).join(',')}">${docs.length&&docs.every(d=>nbSel.has(d.id))?'Clear all':'Select all'}</button><span class="nselmv">Move to ${folderSelect('nbMv',nbF!='all'&&nbF!='recent'&&nbF!='star'?nbF:'gen')}<button data-n="nselmove" ${nbSel.size?'':'disabled'}>Move</button></span><button class="neg" data-n="nseldel" ${nbSel.size?'':'disabled'}>Delete</button><button class="ghost" data-n="nselmode">Done</button></div>`:''}${docs.length?`<div class="ngrid${nbSel?' selmode':''}">${docs.map(d=>`<div class="ncard"><button class="nthumb${nbSel&&nbSel.has(d.id)?' sel':''}" ${nbSel?`data-nsel="${d.id}" aria-pressed="${nbSel.has(d.id)}" aria-label="Select ${esc(d.name)}"`:`data-nopen="${d.id}" aria-label="Open ${esc(d.name)}"`}>${nbSel?'<span class="nchk" aria-hidden="true">✓</span>':''}<img data-th="${d.id}" alt=""><span class="npages">${d.pages} page${d.pages==1?'':'s'}</span></button>
-    <div class="nmeta"><button class="ghost nstar ${d.star?'on':''}" data-nstar="${d.id}" aria-label="${d.star?'Unstar':'Star'}">★</button><div><b>${esc(d.name)}</b><small>${nbF=='all'||nbF=='recent'||nbF=='star'?esc(fName(d.folder))+' · ':''}${esc(dt(d.updated||d.created))}</small></div><button class="ghost nmore" data-nmenu="${d.id}" aria-label="More options">⋯</button></div></div>`).join('')}</div>`
+  <div>${nbSel?`<div class="nselbar" role="toolbar" aria-label="Selected notes"><b>${nbSel.size} selected</b><button data-n="nselall" data-ids="${docs.map(d=>d.id).join(',')}">${docs.length&&docs.every(d=>nbSel.has(d.id))?'Clear all':'Select all'}</button><span class="nselmv">Move to ${folderSelect('nbMv',nbF!='all'&&nbF!='recent'&&nbF!='star'?nbF:'gen')}<button data-n="nselmove" ${nbSel.size?'':'disabled'}>Move</button></span><button class="neg" data-n="nseldel" ${nbSel.size?'':'disabled'}>Delete</button><button class="ghost" data-n="nselmode">Done</button></div>`:''}${docs.length?(nbF=='all'?nbGroups(docs,L):`<div class="ngrid${nbSel?' selmode':''}">${docs.map(d=>nbCard(d)).join('')}</div>`)
    :`<div class="empty"><h2>${q?'No notes match':'No notes here yet'}</h2><p>${q?'Try another search.':'Import a PDF worksheet or start a new notebook.'}</p></div>`}</div></div>
   <p class="note" style="margin-top:10px">${NS.mode=='cloud'?'Notes are saved to your Claude account, so they follow you to other devices.':'Notes are saved on this device only.'} Up to ${nbMaxT()} per file.</p>`}
 const nbMax=()=>((typeof NS!='undefined'&&NS.mode=='cloud')?30:200)*1048576,nbMaxT=()=>Math.round(nbMax()/1048576)+' MB';
