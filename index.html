@@ -1227,6 +1227,17 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 .nbt-rot{display:inline-flex!important;align-items:center}
 .nbt-rot .bl{line-height:1}
 .nbbot .seg button{min-height:32px!important}
+
+/* grid next to Pencil only (v14) */
+.nbb-l{gap:6px}
+.nbbot .nbb-grid{display:inline-flex!important;align-items:center;gap:6px;padding:0 12px!important;border-radius:10px!important;font-weight:700}
+.nbbot .nbb-grid svg{width:18px;height:18px}
+.nbbot .nbb-grid[aria-pressed=true]{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
+.nbbot .nbb-gopt .bl{font-size:12px;font-weight:700;color:#475569;padding:0 4px 0 8px}
+.nbbot .nbb-gopt button{min-height:30px!important;padding:0 10px!important}
+@media(max-width:700px){.nbbot .nbb-gopt .bl{display:none}}
+@media(max-width:900px){.nbbot [data-n=ponly] .pol{display:none}.nbbot .nbb-gopt .bl{display:none}.nbbot [data-n=ponly]{padding:0 10px!important}}
+@media(max-width:900px){.nbbot [data-n=gsnap] .pol{display:none}}
 </style>
 </head>
 <body>
@@ -2764,6 +2775,9 @@ async function exportDoc(d,msgEl,sel){const say=t=>{msgEl&&(msgEl.textContent=t)
 const NPEN=['#1c2522','#2563eb','#e5533d','#2fa36b','#9b6bd9','#f08c00','#facc15','#ffffff'],PORD=[1,2,3,6,5,0,7],PNAME={0:'Black',1:'Blue',2:'Red',3:'Green',4:'Purple',5:'Orange',6:'Yellow',7:'White'},HNAME=['Yellow','Blue','Green','Pink','Lavender','Orange'],NHL=['#fff04a','#7fd6ff','#9df27c','#ff9cc8','#d2b6ff','#ffbf66'],NW={pen:[1,2,3.6],hl:[7,12,18],er:[7,14,28],tx:[11,16,24]};
 const pencilOnly=()=>S.nbPencil===true||(S.nbPencil!==false&&nPen);
 const G=()=>NBS.doc.grid||(NBS.doc.grid={s:20,a:0,x:0,y:0});
+function gridStraight(s){const P=s.p;if(P.length<2)return null;const a=P[0],b=P[P.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),g=G();if(L<g.s*.6)return null;
+ let dev=0;for(const q of P){const d=Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/L;if(d>dev)dev=d}if(dev>Math.max(2.5,L*.07))return null;
+ const A=snapPt([a[0],a[1]]),B=snapPt([b[0],b[1]]);if(Math.hypot(A[0]-B[0],A[1]-B[1])<1)return null;const pr=s.t=='pc'?.5:(a[2]||.5);return [[A[0],A[1],pr],[(A[0]+B[0])/2,(A[1]+B[1])/2,pr],[B[0],B[1],pr]]}
 function snapPt(q){const g=G(),r=g.a*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=q[0]-g.x,dy=q[1]-g.y,u=Math.round((dx*c+dy*s)/g.s),v=Math.round((-dx*s+dy*c)/g.s);q[0]=g.x+(u*c-v*s)*g.s;q[1]=g.y+(u*s+v*c)*g.s;return q}
 /* fast grid preview: draw once as a picture, then only move/rotate/scale it on the GPU */
 let GX=null;
@@ -2835,7 +2849,7 @@ function nbBar(){const nm=esc(NBS?NBS.doc.name:'');
  else if(cat=='text')sub=`<span class="nbt-lbl">Tap the page to type</span>`+cols+size;
  else if(cat=='shape')sub=tools(NSHT)+(nTool=='line'?'':`<button class="nbt-btn" data-n="${S.nbShFill?'shout':'shfill'}" aria-pressed="${!!S.nbShFill}" title="${S.nbShFill?'Filled shapes. Tap for outline only':'Outline only. Tap to fill shapes with colour'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="${S.nbShFill?'currentColor':'none'}" stroke="currentColor" stroke-width="2"/></svg><span>Fill</span></button>`)+cols+size;
  else if(cat=='tools')sub=nbBtn('mtpro','pro','Protractor',`aria-pressed="${pro}"`)+nbBtn('mtsq','sq','Set square',`aria-pressed="${sq}"`)+(sq?`<span class="seg" role="group" aria-label="Set square"><button data-n="sq45" aria-pressed="${mt.sq.kind!='60'}">45°</button><button data-n="sq60" aria-pressed="${mt.sq.kind=='60'}">30°/60°</button></span>`:'')
-   +nbBtn('grid','grid','Grid',`aria-pressed="${!!S.nbGrid}"`)+(S.nbGrid?`<span class="seg" role="group" aria-label="Two fingers move"><span class="bl">Pinch</span><button data-n="pgrid" aria-pressed="${S.nbPinch!='page'}">Grid</button><button data-n="ppage" aria-pressed="${S.nbPinch=='page'}">Page</button></span><button class="nbt-btn" data-n="greset"><span>Reset grid</span></button>`:'')
+
 ;
  else sub=nbBtn('more','addp','Add page','title="Add a blank page"')+nbBtn('addimg','img','Pictures','title="Add photos or images as new pages"')+`<span class="seg nbt-rot" role="group" aria-label="Rotate this page"><span class="bl">Rotate</span><button data-n="rotpg" data-d="-90" aria-label="Rotate left" title="Rotate left">${NI(NBI.rl)}</button><button data-n="rotpg" data-d="90" aria-label="Rotate right" title="Rotate right">${NI(NBI.rr)}</button></span>`+nbBtn('clrpg2','clr','Clear','title="Clear all writing on this page"')+nbBtn('delpg2','del','Delete','title="Delete this page" '+(NBS&&NBS.pages.length>1?'':'disabled'));
  return `<div class="nbt"><button class="nbx" data-n="close" aria-label="Back to Notes" title="Back to Notes">‹</button>
@@ -2851,7 +2865,7 @@ document.addEventListener('click',e=>{if(!NBS)return;const t=e.target.closest&&e
  const pk=t.closest('[data-shpick]');if(pk){S.nbShape=pk.dataset.nt;setTimeout(()=>{nbShOpen=false;nbRefreshBar()},0);return}
  if(nbShOpen&&!t.closest('.nbshwrap')){nbShOpen=false;nbRefreshBar()}},true);
 function nbBot(){const z=NBS?Math.round(NBS.zoom*100):100;
-  return `<span class="nbb-l">${S.nbRead?`<span class="nbt-lbl">Reading · swipe to scroll</span>`:`<button data-n="ponly" aria-pressed="${pencilOnly()}" title="Pencil only: fingers and palm never write">${NI('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M15 19l2 2 4-4" stroke-width="2.4"/>')}<span class="pol">${pencilOnly()?'Pencil only':'Finger draws'}</span></button>`}</span>
+  return `<span class="nbb-l">${S.nbRead?`<span class="nbt-lbl">Reading · swipe to scroll</span>`:`<button data-n="ponly" aria-pressed="${pencilOnly()}" title="Pencil only: fingers and palm never write">${NI('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M15 19l2 2 4-4" stroke-width="2.4"/>')}<span class="pol">${pencilOnly()?'Pencil only':'Finger draws'}</span></button><button data-n="grid" class="nbb-grid" aria-pressed="${!!S.nbGrid}" title="Grid paper over the page">${NI(NBI.grid)}<span class="pol">Grid</span></button>${S.nbGrid?`<span class="seg nbb-gopt" role="group" aria-label="Two fingers move"><span class="bl">Pinch</span><button data-n="pgrid" aria-pressed="${S.nbPinch!='page'}">Grid</button><button data-n="ppage" aria-pressed="${S.nbPinch=='page'}">Page</button></span><button data-n="gsnap" class="nbb-grid" aria-pressed="${S.nbGSnap!==false}" title="Straight pen and pencil strokes snap to the grid">${NI('<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/>')}<span class="pol">Snap pen</span></button><button data-n="greset" class="nbb-grid" title="Put the grid back to its normal size">Reset</button>`:''}`}</span>
   <span class="seg nbb-c"><button data-n="pprev" aria-label="Previous page">‹</button><button class="nbpg" id="nbpg" data-n="pgpick" aria-label="Choose page">${NBS&&NBS.pages.length?(NBS.cur+1)+' / '+NBS.pages.length:''}</button><button data-n="pnext" aria-label="Next page">›</button></span>
   <span class="nbb-r"><span class="seg"><button data-n="zout" aria-label="Zoom out">−</button><button data-n="fit" title="Fit width">${z}%</button><button data-n="zin" aria-label="Zoom in">+</button></span></span>`}
 function nbRefreshBar(){const b=$('#nbbar');if(b)b.innerHTML=nbBar();const c=$('#nbbot');if(c){c.innerHTML=nbBot();c.classList.toggle('min',!!S.nbBotHide)}}
@@ -3012,7 +3026,7 @@ function nbBindPointers(){const sc=$('#nbs');
   const end=e=>{if(pan&&e.pointerId==pan.id){pan=null;return}if(!nLive||e.pointerId!==nLive.id)return;if(nLive.erase){const L=nLive;nLive=null;if(L.removed.length){nUndo.push({i:L.i,op:'del',items:L.removed});nRedo=[];nbSavePage(L.i);nbRefreshBar()}return}const{i,s,rule}=nLive;nLive=null;NBS.pages[i].hlC=null;NBS.pages[i].penC=null;
    s.p=s.p.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10,Math.round(q[2]*100)/100]);if(['line','rect','oval','tri'].includes(s.t)&&s.p.length<2){nbInk(i);return}
    if(s.t=='tri'&&s.p.length>=2){const a=s.p[0],b=s.p[s.p.length-1],l=Math.min(a[0],b[0]),r=Math.max(a[0],b[0]),t=Math.min(a[1],b[1]),bt=Math.max(a[1],b[1]);s.p=[[(l+r)/2,t,.5],[r,bt,.5],[l,bt,.5]]}
-   if(s.t=='hl'&&S.nbHlSnap!==false&&!rule){hlSnap(i,s).then(t=>nbCommit(i,t));return}delete s.ruled;nbCommit(i,s);if(rule&&rule.label){const L=rule.label();L&&nbCommit(i,L)}};
+   if(s.t=='hl'&&S.nbHlSnap!==false&&!rule){hlSnap(i,s).then(t=>nbCommit(i,t));return}if((s.t=='pen'||s.t=='pc')&&S.nbGrid&&S.nbGSnap!==false&&!rule){const st=gridStraight(s);if(st)s.p=st}delete s.ruled;nbCommit(i,s);if(rule&&rule.label){const L=rule.label();L&&nbCommit(i,L)}};
   sc.addEventListener('pointerup',end);sc.addEventListener('pointercancel',end);
   let st;sc.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{if(!NBS)return;const mid=sc.scrollTop+sc.clientHeight/3;let cur=0;NBS.pages.forEach((p,i)=>{if(p.el.offsetTop<=mid)cur=i});if(cur!=NBS.cur){NBS.cur=cur;const e2=$('#nbpg');e2&&(e2.textContent=(cur+1)+' / '+NBS.pages.length)}},80)},{passive:true})}
 function nbPt(e,p){const r=p.ic.getBoundingClientRect();return[(e.clientX-r.left)/r.width*p.w,(e.clientY-r.top)/r.height*p.h,e.pointerType=='pen'?(e.pressure||.5):.5]}
@@ -3115,7 +3129,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(A=='undo'||A=='redo'){const from=A=='undo'?nUndo:nRedo,to=A=='undo'?nRedo:nUndo,u=from.pop();if(!u)return;const p=NBS.pages[u.i];p.ann=p.ann||[];
     if(u.op=='add'){if(A=='undo'){const k=p.ann.lastIndexOf(u.s);k>=0&&p.ann.splice(k,1)}else p.ann.push(u.s)}else if(u.op=='clear'){if(A=='undo')p.ann=u.prev.slice();else p.ann=[]}else if(u.op=='del'){if(A=='undo')u.items.slice().reverse().forEach(o=>p.ann.splice(Math.min(o.k,p.ann.length),0,o.s));else u.items.forEach(o=>{const k=p.ann.indexOf(o.s);k>=0&&p.ann.splice(k,1)})}
     to.push(u);nbInk(u.i);nbSavePage(u.i);nbRefreshBar();return}
-  if(A=='grid'){S.nbGrid=!S.nbGrid;save();gridApply();nbRefreshBar();nbHint(S.nbGrid?'Grid on: Line, Box and Circle snap to it. Pinch with two fingers to resize, twist to rotate. Not exported.':'Grid off.');if(S.nbGrid&&!['line','rect','oval','tri'].includes(nTool)){nTool='line';nbRefreshBar()}return}
+  if(A=='grid'){S.nbGrid=!S.nbGrid;save();gridApply();nbRefreshBar();nbHint(S.nbGrid?'Grid on: straight pen and pencil strokes, lines and shapes snap to the grid. Pinch with two fingers to resize, twist to rotate. Not exported.':'Grid off.');return}
+  if(A=='gsnap'){S.nbGSnap=S.nbGSnap===false;save();nbRefreshBar();nbHint(S.nbGSnap!==false?'Pen and pencil: straight strokes snap to the grid. Writing and curves stay freehand.':'Pen and pencil draw freely on the grid. Lines and shapes still snap.');return}
   if(A=='ponly'){S.nbPencil=!pencilOnly();save();$('#nbs').classList.toggle('fdraw',!pencilOnly()&&nTool!='hand');nbRefreshBar();nbHint();return}
   if(A=='pgrid'||A=='ppage'){S.nbPinch=A=='ppage'?'page':'grid';save();nbRefreshBar();nbHint(A=='ppage'?'Two fingers now zoom and move the page.':'Two fingers now resize, rotate and move the grid.');return}
   if(A=='erpart'||A=='erwhole'){S.nbEraseMode=A=='erwhole'?'stroke':'part';save();nbRefreshBar();nbHint(A=='erwhole'?'Whole stroke: touch any line to remove all of it.':'Erase part: rubs out only where you go over.');return}
