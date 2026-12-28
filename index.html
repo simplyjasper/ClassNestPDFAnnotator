@@ -1238,6 +1238,13 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 @media(max-width:700px){.nbbot .nbb-gopt .bl{display:none}}
 @media(max-width:900px){.nbbot [data-n=ponly] .pol{display:none}.nbbot .nbb-gopt .bl{display:none}.nbbot [data-n=ponly]{padding:0 10px!important}}
 @media(max-width:900px){.nbbot [data-n=gsnap] .pol{display:none}}
+
+/* Pencil only / Finger draws beside the zoom, in words (v18) */
+.nbbot .nbb-r{gap:8px}
+.nbbot .nbb-po{display:inline-flex!important;align-items:center;padding:0 14px!important;border-radius:10px!important;font-weight:800!important;font-size:14px!important;white-space:nowrap}
+.nbbot .nbb-po[aria-pressed=true]{background:#EEF2FF!important;color:#3730A3!important;border:1.5px solid #A5B4FC!important}
+.nbbot .nbb-po[aria-pressed=false]{background:#FFF7ED!important;color:#9A3412!important;border:1.5px solid #FDBA74!important}
+.nbbot .nbb-r [data-n=ponly] .pol{display:inline!important}
 </style>
 </head>
 <body>
@@ -2866,9 +2873,9 @@ document.addEventListener('click',e=>{if(!NBS)return;const t=e.target.closest&&e
  const pk=t.closest('[data-shpick]');if(pk){S.nbShape=pk.dataset.nt;setTimeout(()=>{nbShOpen=false;nbRefreshBar()},0);return}
  if(nbShOpen&&!t.closest('.nbshwrap')){nbShOpen=false;nbRefreshBar()}},true);
 function nbBot(){const z=NBS?Math.round(NBS.zoom*100):100;
-  return `<span class="nbb-l">${S.nbRead?`<span class="nbt-lbl">Reading · swipe to scroll</span>`:`<button data-n="ponly" aria-pressed="${pencilOnly()}" title="Pencil only: fingers and palm never write">${NI('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M15 19l2 2 4-4" stroke-width="2.4"/>')}<span class="pol">${pencilOnly()?'Pencil only':'Finger draws'}</span></button><button data-n="grid" class="nbb-grid" aria-pressed="${!!S.nbGrid}" title="Grid paper over the page">${NI(NBI.grid)}<span class="pol">Grid</span></button>${S.nbGrid?`<span class="seg nbb-gopt" role="group" aria-label="Two fingers move"><span class="bl">Pinch</span><button data-n="pgrid" aria-pressed="${S.nbPinch!='page'}">Grid</button><button data-n="ppage" aria-pressed="${S.nbPinch=='page'}">Page</button></span><button data-n="gsnap" class="nbb-grid" aria-pressed="${S.nbGSnap!==false}" title="Pen and pencil follow the grid, for neat squares and rectangles">${NI('<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/>')}<span class="pol">Snap pen</span></button><button data-n="greset" class="nbb-grid" title="Put the grid back to its normal size">Reset</button>`:''}`}</span>
+  return `<span class="nbb-l">${S.nbRead?`<span class="nbt-lbl">Reading · swipe to scroll</span>`:`<button data-n="grid" class="nbb-grid" aria-pressed="${!!S.nbGrid}" title="Grid paper over the page">${NI(NBI.grid)}<span class="pol">Grid</span></button>${S.nbGrid?`<span class="seg nbb-gopt" role="group" aria-label="Two fingers move"><span class="bl">Pinch</span><button data-n="pgrid" aria-pressed="${S.nbPinch!='page'}">Grid</button><button data-n="ppage" aria-pressed="${S.nbPinch=='page'}">Page</button></span><button data-n="gsnap" class="nbb-grid" aria-pressed="${S.nbGSnap!==false}" title="Pen and pencil follow the grid, for neat squares and rectangles">${NI('<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/>')}<span class="pol">Snap pen</span></button><button data-n="greset" class="nbb-grid" title="Put the grid back to its normal size">Reset</button>`:''}`}</span>
   <span class="seg nbb-c"><button data-n="pprev" aria-label="Previous page">‹</button><button class="nbpg" id="nbpg" data-n="pgpick" aria-label="Choose page">${NBS&&NBS.pages.length?(NBS.cur+1)+' / '+NBS.pages.length:''}</button><button data-n="pnext" aria-label="Next page">›</button></span>
-  <span class="nbb-r"><span class="seg"><button data-n="zout" aria-label="Zoom out">−</button><button data-n="fit" title="Fit width">${z}%</button><button data-n="zin" aria-label="Zoom in">+</button></span></span>`}
+  <span class="nbb-r">${S.nbRead?'':`<button data-n="ponly" class="nbb-po" aria-pressed="${pencilOnly()}" title="${pencilOnly()?'Pencil only: only the Apple Pencil writes. Fingers scroll and zoom. Tap to let fingers draw too.':'Finger draws: fingers write as well as the Pencil. Tap for Pencil only.'}"><span class="pol">${pencilOnly()?'Pencil only':'Finger draws'}</span></button>`}<span class="seg"><button data-n="zout" aria-label="Zoom out">−</button><button data-n="fit" title="Fit width">${z}%</button><button data-n="zin" aria-label="Zoom in">+</button></span></span>`}
 function nbRefreshBar(){const b=$('#nbbar');if(b)b.innerHTML=nbBar();const c=$('#nbbot');if(c){c.innerHTML=nbBot();c.classList.toggle('min',!!S.nbBotHide)}}
 async function openDoc(id){await nsInit();const d=NS.lib.docs.find(x=>x.id==id);if(!d)return;closeSheet();
   const el=$('#nb');el.hidden=false;document.body.style.overflow='hidden';nUndo=[];nRedo=[];
