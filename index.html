@@ -1245,6 +1245,14 @@ body:has(#nb:not([hidden])) #ja-copyright,body:has(.nb:not([hidden])) #ja-copyri
 .nbbot .nbb-po[aria-pressed=true]{background:#EEF2FF!important;color:#3730A3!important;border:1.5px solid #A5B4FC!important}
 .nbbot .nbb-po[aria-pressed=false]{background:#FFF7ED!important;color:#9A3412!important;border:1.5px solid #FDBA74!important}
 .nbbot .nbb-r [data-n=ponly] .pol{display:inline!important}
+
+/* Grid toggle in the top bar (v19) */
+.nbt-grid{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:52px!important;height:44px!important;min-height:44px!important;padding:2px 8px!important;border-radius:13px!important;background:#eef1f7!important;color:#334155!important;border:0!important;box-shadow:none!important;flex:none}
+.nbt-grid svg{width:20px;height:20px}
+.nbt-grid small{font-size:10.5px;font-weight:800;line-height:1}
+.nbt-grid[aria-pressed=true]{background:var(--acc)!important;color:#fff!important}
+@media(max-width:1060px){.nbt-grid{margin-left:auto}}
+@media(max-width:600px){.nbt-grid small{display:none}}
 </style>
 </head>
 <body>
@@ -2863,8 +2871,9 @@ function nbBar(){const nm=esc(NBS?NBS.doc.name:'');
  return `<div class="nbt"><button class="nbx" data-n="close" aria-label="Back to Notes" title="Back to Notes">‹</button>
   <span class="nbt-cats" role="group" aria-label="Tool groups">${NCATS.map(([k,n,d])=>`<button data-ncat="${k}" aria-pressed="${cat==k}" title="${n}">${NI(d)}<small>${n}</small></button>`).join('')}</span>
   <div class="nbt-sub" role="toolbar" aria-label="${NCATS.find(x=>x[0]==cat)[1]} options">${sub}</div>
+  <button class="nbt-grid" data-n="grid" aria-pressed="${!!S.nbGrid}" title="Grid paper over the page">${NI(NBI.grid)}<small>Grid</small></button>
   <span class="seg nbt-ur"><button data-n="undo" aria-label="Undo" title="Undo" ${nUndo.length?'':'disabled'}>${NI(NBI.undo)}</button><button data-n="redo" aria-label="Redo" title="Redo" ${nRedo.length?'':'disabled'}>${NI(NBI.redo)}</button></span>
-  <button class="nbt-ic" data-n="more" aria-label="More options" title="More">⋯</button><button class="nbt-ic" data-n="exp" aria-label="Export, share or print" title="Export, share or print">${NI(NBI.share)}</button><button class="nbt-done" data-n="read" title="Finish writing and just read">Done</button></div>`}
+  <button class="nbt-ic" data-n="exp" aria-label="Export, share or print" title="Export, share or print">${NI(NBI.share)}</button><button class="nbt-done" data-n="read" title="Finish writing and just read">Done</button></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-n=shout],[data-n=shfill]');if(!b||!NBS)return;e.stopPropagation();S.nbShFill=b.dataset.n=='shfill';save();if(!['rect','oval','tri'].includes(nTool))nTool=S.nbShape&&S.nbShape!='line'?S.nbShape:'rect';S.nbShape=nTool;nbRefreshBar();nbHint(S.nbShFill?'Shapes will be filled with the colour.':'Shapes will have a border only.')},true);
 let nbShOpen=false;
 function nbShPlace(){const pop=document.querySelector('.nbshpop'),btn=document.querySelector('[data-n=shpmenu]');if(!pop||!btn)return;const r=btn.getBoundingClientRect();pop.style.left=Math.max(8+pop.offsetWidth/2,Math.min(innerWidth-8-pop.offsetWidth/2,r.left+r.width/2))+'px';pop.style.bottom=(innerHeight-r.top+10)+'px'}
@@ -2873,7 +2882,7 @@ document.addEventListener('click',e=>{if(!NBS)return;const t=e.target.closest&&e
  const pk=t.closest('[data-shpick]');if(pk){S.nbShape=pk.dataset.nt;setTimeout(()=>{nbShOpen=false;nbRefreshBar()},0);return}
  if(nbShOpen&&!t.closest('.nbshwrap')){nbShOpen=false;nbRefreshBar()}},true);
 function nbBot(){const z=NBS?Math.round(NBS.zoom*100):100;
-  return `<span class="nbb-l">${S.nbRead?`<span class="nbt-lbl">Reading · swipe to scroll</span>`:`<button data-n="grid" class="nbb-grid" aria-pressed="${!!S.nbGrid}" title="Grid paper over the page">${NI(NBI.grid)}<span class="pol">Grid</span></button>${S.nbGrid?`<span class="seg nbb-gopt" role="group" aria-label="Two fingers move"><span class="bl">Pinch</span><button data-n="pgrid" aria-pressed="${S.nbPinch!='page'}">Grid</button><button data-n="ppage" aria-pressed="${S.nbPinch=='page'}">Page</button></span><button data-n="gsnap" class="nbb-grid" aria-pressed="${S.nbGSnap!==false}" title="Pen and pencil follow the grid, for neat squares and rectangles">${NI('<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/>')}<span class="pol">Snap pen</span></button><button data-n="greset" class="nbb-grid" title="Put the grid back to its normal size">Reset</button>`:''}`}</span>
+  return `<span class="nbb-l">${S.nbRead?`<span class="nbt-lbl">Reading · swipe to scroll</span>`:`${S.nbGrid?`<span class="seg nbb-gopt" role="group" aria-label="Two fingers move"><span class="bl">Pinch</span><button data-n="pgrid" aria-pressed="${S.nbPinch!='page'}">Grid</button><button data-n="ppage" aria-pressed="${S.nbPinch=='page'}">Page</button></span><button data-n="gsnap" class="nbb-grid" aria-pressed="${S.nbGSnap!==false}" title="Pen and pencil follow the grid, for neat squares and rectangles">${NI('<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/>')}<span class="pol">Snap pen</span></button><button data-n="greset" class="nbb-grid" title="Put the grid back to its normal size">Reset</button>`:''}`}</span>
   <span class="seg nbb-c"><button data-n="pprev" aria-label="Previous page">‹</button><button class="nbpg" id="nbpg" data-n="pgpick" aria-label="Choose page">${NBS&&NBS.pages.length?(NBS.cur+1)+' / '+NBS.pages.length:''}</button><button data-n="pnext" aria-label="Next page">›</button></span>
   <span class="nbb-r">${S.nbRead?'':`<button data-n="ponly" class="nbb-po" aria-pressed="${pencilOnly()}" title="${pencilOnly()?'Pencil only: only the Apple Pencil writes. Fingers scroll and zoom. Tap to let fingers draw too.':'Finger draws: fingers write as well as the Pencil. Tap for Pencil only.'}"><span class="pol">${pencilOnly()?'Pencil only':'Finger draws'}</span></button>`}<span class="seg"><button data-n="zout" aria-label="Zoom out">−</button><button data-n="fit" title="Fit width">${z}%</button><button data-n="zin" aria-label="Zoom in">+</button></span></span>`}
 function nbRefreshBar(){const b=$('#nbbar');if(b)b.innerHTML=nbBar();const c=$('#nbbot');if(c){c.innerHTML=nbBot();c.classList.toggle('min',!!S.nbBotHide)}}
